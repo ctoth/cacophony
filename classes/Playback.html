@@ -14,7 +14,7 @@
 <div class="tsd-comment tsd-typography"><p>The base interface for any sound-producing entity, including individual sounds, groups, and playbacks.
 BaseSound</p>
 </div></section>
-<section class="tsd-panel tsd-hierarchy" data-refl="2923">
+<section class="tsd-panel tsd-hierarchy" data-refl="2966">
 <h4>Hierarchy</h4>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-signature-type">BasePlayback</span>
@@ -25,7 +25,7 @@ BaseSound</p>
 <ul class="tsd-hierarchy">
 <li><a href="../interfaces/BaseSound.html" class="tsd-signature-type tsd-kind-interface">BaseSound</a></li></ul></section><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L52">src/playback.ts:52</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L54">src/playback.ts:54</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -60,16 +60,17 @@ BaseSound</p>
 <section class="tsd-index-section">
 <h3 class="tsd-index-heading tsd-anchor-link" id="accessors">Accessors<a href="#accessors" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-index-list"><a href="#_spatialsmoothingactive" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>_<wbr/>spatial<wbr/>Smoothing<wbr/>Active</span></a>
+<a href="#bandgains" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>band<wbr/>Gains</span></a>
 <a href="#currenttime" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>current<wbr/>Time</span></a>
 <a href="#duration" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>duration</span></a>
 <a href="#filters" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>filters</span></a>
 <a href="#isfading" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>is<wbr/>Fading</span></a>
 <a href="#ispaused" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>is<wbr/>Paused</span></a>
 <a href="#isplaying" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>is<wbr/>Playing</span></a>
-<a href="#occlusion" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>occlusion</span></a>
 <a href="#outputnode" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>output<wbr/>Node</span></a>
 <a href="#pitchshift" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>pitch<wbr/>Shift</span></a>
 <a href="#playbackrate" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>playback<wbr/>Rate</span></a>
+<a href="#reflections" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>reflections</span></a>
 <a href="#sourceloop" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>source<wbr/>Loop</span></a>
 <a href="#state" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>state</span></a>
 <a href="#stereopan" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>stereo<wbr/>Pan</span></a>
@@ -117,15 +118,17 @@ BaseSound</p>
 <a href="#removefilter" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>remove<wbr/>Filter</span></a>
 <a href="#schedulestop" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>schedule<wbr/>Stop</span></a>
 <a href="#seek" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>seek</span></a>
+<a href="#setbandgains" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Band<wbr/>Gains</span></a>
 <a href="#seteffectchainendpoints" class="tsd-index-link tsd-is-protected"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Effect<wbr/>Chain<wbr/>Endpoints</span></a>
 <a href="#setfilterbypassed" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Filter<wbr/>Bypassed</span></a>
 <a href="#setfilterorder" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Filter<wbr/>Order</span></a>
 <a href="#setgainnode" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Gain<wbr/>Node</span></a>
 <a href="#setloopregion" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Loop<wbr/>Region</span></a>
-<a href="#setocclusion" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Occlusion</span></a>
 <a href="#setpannernode" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Panner<wbr/>Node</span></a>
 <a href="#setpantype" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Pan<wbr/>Type</span></a>
 <a href="#setpitchshift" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Pitch<wbr/>Shift</span></a>
+<a href="#setplaybackrate" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Playback<wbr/>Rate</span></a>
+<a href="#setreflections" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Reflections</span></a>
 <a href="#stop" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>stop</span></a>
 <a href="#stopwithfade" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>stop<wbr/>With<wbr/>Fade</span></a>
 </div></section></div></details></section></section>
@@ -153,7 +156,7 @@ BaseSound</p>
 </div></div><aside class="tsd-sources">
 <p>Overrides BasePlayback.constructor</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L89">src/playback.ts:89</a></li></ul></aside></div></li></ul></section></section></details>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L101">src/playback.ts:101</a></li></ul></aside></div></li></ul></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -162,40 +165,40 @@ BaseSound</p>
 <div class="tsd-signature"><span class="tsd-kind-property">_effectChain</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">EffectChain</span></div><aside class="tsd-sources">
 <p>Inherited from BasePlayback._effectChain</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/basePlayback.ts#L17">src/basePlayback.ts:17</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/basePlayback.ts#L17">src/basePlayback.ts:17</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="_fadeinconfig"><code class="tsd-tag">Optional</code><span>_<wbr/>fade<wbr/>In<wbr/>Config</span><a href="#_fadeinconfig" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">_fadeInConfig</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">{</span><br/>    <span class="tsd-kind-property">duration</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">perLoop</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">targetVolume</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">type</span><span class="tsd-signature-symbol">:</span> <a href="../types/FadeType.html" class="tsd-signature-type tsd-kind-type-alias">FadeType</a><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L74">src/playback.ts:74</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L76">src/playback.ts:76</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="_fadeoutconfig"><code class="tsd-tag">Optional</code><span>_<wbr/>fade<wbr/>Out<wbr/>Config</span><a href="#_fadeoutconfig" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">_fadeOutConfig</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">duration</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">type</span><span class="tsd-signature-symbol">:</span> <a href="../types/FadeType.html" class="tsd-signature-type tsd-kind-type-alias">FadeType</a> <span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L75">src/playback.ts:75</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L77">src/playback.ts:77</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="_filters"><span>_<wbr/>filters</span><a href="#_filters" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">_filters</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/BiquadFilterNode.html" class="tsd-signature-type tsd-kind-interface">BiquadFilterNode</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol"> = []</span></div><aside class="tsd-sources">
 <p>Inherited from BasePlayback._filters</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/filters.ts#L8">src/filters.ts:8</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/filters.ts#L8">src/filters.ts:8</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="_isfading"><span>_<wbr/>is<wbr/>Fading</span><a href="#_isfading" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">_isFading</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span></div><aside class="tsd-sources">
 <p>Inherited from BasePlayback._isFading</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/volumeMixin.ts#L13">src/volumeMixin.ts:13</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/volumeMixin.ts#L13">src/volumeMixin.ts:13</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="_loopendcallback"><code class="tsd-tag">Optional</code><span>_<wbr/>loop<wbr/>End<wbr/>Callback</span><a href="#_loopendcallback" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">_loopEndCallback</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">()</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">void</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L76">src/playback.ts:76</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L78">src/playback.ts:78</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="_pantype"><span>_<wbr/>pan<wbr/>Type</span><a href="#_pantype" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">_panType</span><span class="tsd-signature-symbol">:</span> <a href="../types/PanType.html" class="tsd-signature-type tsd-kind-type-alias">PanType</a></div><aside class="tsd-sources">
 <p>Inherited from BasePlayback._panType</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/pannerMixin.ts#L52">src/pannerMixin.ts:52</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/pannerMixin.ts#L52">src/pannerMixin.ts:52</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="_sendgains"><span>_<wbr/>send<wbr/>Gains</span><a href="#_sendgains" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">_sendGains</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Map</span><span class="tsd-signature-symbol">&lt;</span><a href="Bus.html" class="tsd-signature-type tsd-kind-class">Bus</a><span class="tsd-signature-symbol">,</span> <a href="../interfaces/GainNode.html" class="tsd-signature-type tsd-kind-interface">GainNode</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol"> = ...</span></div>
@@ -204,53 +207,53 @@ machine. Cleanup disconnects every allocation deterministically.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from BasePlayback._sendGains</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/basePlayback.ts#L23">src/basePlayback.ts:23</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/basePlayback.ts#L23">src/basePlayback.ts:23</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-protected tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="_state"><code class="tsd-tag">Protected</code><span>_<wbr/>state</span><a href="#_state" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">_state</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">PlaybackState</span><span class="tsd-signature-symbol"> = &quot;unplayed&quot;</span></div><aside class="tsd-sources">
 <p>Inherited from BasePlayback._state</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/basePlayback.ts#L24">src/basePlayback.ts:24</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/basePlayback.ts#L24">src/basePlayback.ts:24</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="currentloop"><span>current<wbr/>Loop</span><a href="#currentloop" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">currentLoop</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol"> = 0</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L56">src/playback.ts:56</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L58">src/playback.ts:58</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="eventemitter"><span>event<wbr/>Emitter</span><a href="#eventemitter" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">eventEmitter</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">TypedEventEmitter</span><span class="tsd-signature-symbol">&lt;</span><a href="../types/PlaybackEvents.html" class="tsd-signature-type tsd-kind-type-alias">PlaybackEvents</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol"> = ...</span></div><aside class="tsd-sources">
 <p>Inherited from BasePlayback.eventEmitter</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/basePlayback.ts#L26">src/basePlayback.ts:26</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/basePlayback.ts#L26">src/basePlayback.ts:26</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="gainnode"><code class="tsd-tag">Optional</code><span>gain<wbr/>Node</span><a href="#gainnode" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">gainNode</span><span class="tsd-signature-symbol">?:</span> <a href="../interfaces/GainNode.html" class="tsd-signature-type tsd-kind-interface">GainNode</a></div><aside class="tsd-sources">
 <p>Inherited from BasePlayback.gainNode</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/volumeMixin.ts#L12">src/volumeMixin.ts:12</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/volumeMixin.ts#L12">src/volumeMixin.ts:12</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="loopcount"><span>loop<wbr/>Count</span><a href="#loopcount" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">loopCount</span><span class="tsd-signature-symbol">:</span> <a href="../types/LoopCount.html" class="tsd-signature-type tsd-kind-type-alias">LoopCount</a><span class="tsd-signature-symbol"> = 0</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L55">src/playback.ts:55</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L57">src/playback.ts:57</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="origin"><span>origin</span><a href="#origin" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">origin</span><span class="tsd-signature-symbol">:</span> <a href="Sound.html" class="tsd-signature-type tsd-kind-class">Sound</a></div><aside class="tsd-sources">
 <p>Inherited from BasePlayback.origin</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L90">src/playback.ts:90</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L102">src/playback.ts:102</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="panner"><code class="tsd-tag">Optional</code><span>panner</span><a href="#panner" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">panner</span><span class="tsd-signature-symbol">?:</span> <a href="../interfaces/PannerNode.html" class="tsd-signature-type tsd-kind-interface">PannerNode</a> <span class="tsd-signature-symbol">|</span> <a href="../interfaces/StereoPannerNode.html" class="tsd-signature-type tsd-kind-interface">StereoPannerNode</a></div><aside class="tsd-sources">
 <p>Inherited from BasePlayback.panner</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/pannerMixin.ts#L51">src/pannerMixin.ts:51</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/pannerMixin.ts#L51">src/pannerMixin.ts:51</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="pantype"><code class="tsd-tag">Readonly</code><span>pan<wbr/>Type</span><a href="#pantype" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">panType</span><span class="tsd-signature-symbol">:</span> <a href="../types/PanType.html" class="tsd-signature-type tsd-kind-type-alias">PanType</a></div><aside class="tsd-sources">
 <p>Inherited from BasePlayback.panType</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/pannerMixin.ts#L53">src/pannerMixin.ts:53</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/pannerMixin.ts#L53">src/pannerMixin.ts:53</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="position"><span>position</span><a href="#position" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">position</span><span class="tsd-signature-symbol">:</span> <a href="../types/Position.html" class="tsd-signature-type tsd-kind-type-alias">Position</a></div>
@@ -259,13 +262,13 @@ machine. Cleanup disconnects every allocation deterministically.</p>
 <p>Implementation of <a href="../interfaces/BaseSound.html">BaseSound</a>.<a href="../interfaces/BaseSound.html#position">position</a></p>
 <p>Inherited from BasePlayback.position</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/pannerMixin.ts#L71">src/pannerMixin.ts:71</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/pannerMixin.ts#L71">src/pannerMixin.ts:71</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="source"><code class="tsd-tag">Optional</code><span>source</span><a href="#source" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">source</span><span class="tsd-signature-symbol">?:</span> <a href="../types/SourceNode.html" class="tsd-signature-type tsd-kind-type-alias">SourceNode</a></div><aside class="tsd-sources">
 <p>Overrides BasePlayback.source</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L54">src/playback.ts:54</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L56">src/playback.ts:56</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="spatialsmoothingtau"><span>spatial<wbr/>Smoothing<wbr/>Tau</span><a href="#spatialsmoothingtau" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">spatialSmoothingTau</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
@@ -273,7 +276,7 @@ machine. Cleanup disconnects every allocation deterministically.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from BasePlayback.spatialSmoothingTau</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/pannerMixin.ts#L55">src/pannerMixin.ts:55</a></li></ul></aside></section></section></details>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/pannerMixin.ts#L55">src/pannerMixin.ts:55</a></li></ul></aside></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Accessors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="accessors-1">Accessors<a href="#accessors-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -289,7 +292,18 @@ voices take poses immediately, so a replayed voice starts at its requested pose.
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback._spatialSmoothingActive</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/basePlayback.ts#L38">src/basePlayback.ts:38</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/basePlayback.ts#L38">src/basePlayback.ts:38</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="bandgains"><span>band<wbr/>Gains</span><a href="#bandgains" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li>
+<div class="tsd-signature" id="bandgainsbandgains"><span class="tsd-signature-keyword">get</span> <span class="tsd-kind-get-signature">bandGains</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">[]</span></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>The last requested linear octave-band gains (see OCTAVE_BAND_CENTERS), initially all 1.</p>
+</div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">[]</span></h4><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L133">src/playback.ts:133</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="currenttime"><span>current<wbr/>Time</span><a href="#currenttime" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -302,7 +316,7 @@ follows the render clock; idle and paused voices retain their committed offset.<
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">number</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L781">src/playback.ts:781</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L916">src/playback.ts:916</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="duration"><span>duration</span><a href="#duration" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -318,7 +332,7 @@ follows the render clock; idle and paused voices retain their committed offset.<
 <h4 class="tsd-anchor-link" id="throws-1">Throws<a href="#throws-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>Throws an error if the sound has been cleaned up.</p>
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L163">src/playback.ts:163</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L239">src/playback.ts:239</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="filters"><span>filters</span><a href="#filters" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -328,7 +342,7 @@ follows the render clock; idle and paused voices retain their committed offset.<
 <h4 class="tsd-returns-title">Returns <a href="../interfaces/BiquadFilterNode.html" class="tsd-signature-type tsd-kind-interface">BiquadFilterNode</a><span class="tsd-signature-symbol">[]</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback.filters</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/filters.ts#L38">src/filters.ts:38</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/filters.ts#L38">src/filters.ts:38</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="isfading"><span>is<wbr/>Fading</span><a href="#isfading" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -338,7 +352,7 @@ follows the render clock; idle and paused voices retain their committed offset.<
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback.isFading</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/volumeMixin.ts#L18">src/volumeMixin.ts:18</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/volumeMixin.ts#L18">src/volumeMixin.ts:18</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="ispaused"><span>is<wbr/>Paused</span><a href="#ispaused" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -348,7 +362,7 @@ follows the render clock; idle and paused voices retain their committed offset.<
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback.isPaused</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/basePlayback.ts#L195">src/basePlayback.ts:195</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/basePlayback.ts#L195">src/basePlayback.ts:195</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="isplaying"><span>is<wbr/>Playing</span><a href="#isplaying" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -361,18 +375,7 @@ follows the render clock; idle and paused voices retain their committed offset.<
 <p>Implementation of <a href="../interfaces/BaseSound.html">BaseSound</a>.<a href="../interfaces/BaseSound.html#isplaying">isPlaying</a></p>
 <p>Inherited from BasePlayback.isPlaying</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/basePlayback.ts#L191">src/basePlayback.ts:191</a></li></ul></aside></div></li></ul></section>
-<section class="tsd-panel tsd-member">
-<h3 class="tsd-anchor-link" id="occlusion"><span>occlusion</span><a href="#occlusion" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<ul class="tsd-signatures">
-<li>
-<div class="tsd-signature" id="occlusionocclusion"><span class="tsd-signature-keyword">get</span> <span class="tsd-kind-get-signature">occlusion</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
-<div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>The last requested normalized occlusion amount, initially 0 (clear direct path).</p>
-</div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">number</span></h4><aside class="tsd-sources">
-<ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L121">src/playback.ts:121</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/basePlayback.ts#L191">src/basePlayback.ts:191</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="outputnode"><span>output<wbr/>Node</span><a href="#outputnode" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -395,7 +398,7 @@ Use this to manually wire the playback into custom audio graphs.</p>
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L1110">src/playback.ts:1110</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L1247">src/playback.ts:1247</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="pitchshift"><span>pitch<wbr/>Shift</span><a href="#pitchshift" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -406,7 +409,7 @@ Use this to manually wire the playback into custom audio graphs.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">number</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L1092">src/playback.ts:1092</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L1229">src/playback.ts:1229</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="playbackrate"><span>playback<wbr/>Rate</span><a href="#playbackrate" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -417,11 +420,11 @@ Use this to manually wire the playback into custom audio graphs.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">number</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L183">src/playback.ts:183</a></li></ul></aside></div></li>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L259">src/playback.ts:259</a></li></ul></aside></div></li>
 <li>
 <div class="tsd-signature" id="playbackrateplaybackrate-1"><span class="tsd-signature-keyword">set</span> <span class="tsd-kind-set-signature">playbackRate</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">rate</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Sets the playback rate of the audio.</p>
+<div class="tsd-comment tsd-typography"><p>Sets the playback rate immediately; equivalent to <code>setPlaybackRate(rate, 0)</code>.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -430,10 +433,21 @@ Use this to manually wire the playback into custom audio graphs.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-3">Throws<a href="#throws-3" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>Throws an error if the sound has been cleaned up or if the source type is unsupported.</p>
+<h4 class="tsd-anchor-link" id="throws-3">Throws<a href="#throws-3" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>If the rate is not greater than 0.</p>
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L268">src/playback.ts:268</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L343">src/playback.ts:343</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="reflections"><span>reflections</span><a href="#reflections" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li>
+<div class="tsd-signature" id="reflectionsreflections"><span class="tsd-signature-keyword">get</span> <span class="tsd-kind-get-signature">reflections</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="../interfaces/ReflectionImage.html" class="tsd-signature-type tsd-kind-interface">ReflectionImage</a><span class="tsd-signature-symbol">[]</span></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>The last requested early-reflection images, initially none.</p>
+</div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-keyword">readonly</span> <a href="../interfaces/ReflectionImage.html" class="tsd-signature-type tsd-kind-interface">ReflectionImage</a><span class="tsd-signature-symbol">[]</span></h4><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L177">src/playback.ts:177</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="sourceloop"><span>source<wbr/>Loop</span><a href="#sourceloop" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -452,7 +466,7 @@ Use this to manually wire the playback into custom audio graphs.</p>
 <h4 class="tsd-anchor-link" id="throws-4">Throws<a href="#throws-4" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>Throws an error if the sound has been cleaned up.</p>
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L835">src/playback.ts:835</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L970">src/playback.ts:970</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="state"><span>state</span><a href="#state" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -464,7 +478,7 @@ Use this to manually wire the playback into custom audio graphs.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">PlaybackState</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback.state</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/basePlayback.ts#L186">src/basePlayback.ts:186</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/basePlayback.ts#L186">src/basePlayback.ts:186</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="stereopan"><span>stereo<wbr/>Pan</span><a href="#stereopan" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -476,7 +490,7 @@ Use this to manually wire the playback into custom audio graphs.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback.stereoPan</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/pannerMixin.ts#L65">src/pannerMixin.ts:65</a></li></ul></aside></div></li>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/pannerMixin.ts#L65">src/pannerMixin.ts:65</a></li></ul></aside></div></li>
 <li>
 <div class="tsd-signature" id="stereopanstereopan-1"><span class="tsd-signature-keyword">set</span> <span class="tsd-kind-set-signature">stereoPan</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">value</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span></div>
 <div class="tsd-description">
@@ -487,7 +501,7 @@ Use this to manually wire the playback into custom audio graphs.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback.stereoPan</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/pannerMixin.ts#L66">src/pannerMixin.ts:66</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/pannerMixin.ts#L66">src/pannerMixin.ts:66</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="supportscliploop"><span>supports<wbr/>Clip<wbr/>Loop</span><a href="#supportscliploop" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -498,7 +512,7 @@ Use this to manually wire the playback into custom audio graphs.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L188">src/playback.ts:188</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L264">src/playback.ts:264</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="threedoptions"><span>three<wbr/>D<wbr/>Options</span><a href="#threedoptions" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -511,7 +525,7 @@ Use this to manually wire the playback into custom audio graphs.</p>
 <p>Implementation of <a href="../interfaces/BaseSound.html">BaseSound</a>.<a href="../interfaces/BaseSound.html#threedoptions">threeDOptions</a></p>
 <p>Inherited from BasePlayback.threeDOptions</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/pannerMixin.ts#L68">src/pannerMixin.ts:68</a></li></ul></aside></div></li>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/pannerMixin.ts#L68">src/pannerMixin.ts:68</a></li></ul></aside></div></li>
 <li>
 <div class="tsd-signature" id="threedoptionsthreedoptions-1"><span class="tsd-signature-keyword">set</span> <span class="tsd-kind-set-signature">threeDOptions</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">:</span> <a href="../types/ThreeDOptions.html" class="tsd-signature-type tsd-kind-type-alias">ThreeDOptions</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">Partial</span><span class="tsd-signature-symbol">&lt;</span><a href="../types/HrtfPannerOptions.html" class="tsd-signature-type tsd-kind-type-alias">HrtfPannerOptions</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span></div>
 <div class="tsd-description">
@@ -523,7 +537,7 @@ Use this to manually wire the playback into custom audio graphs.</p>
 <p>Implementation of <a href="../interfaces/BaseSound.html">BaseSound</a>.<a href="../interfaces/BaseSound.html#threedoptions">threeDOptions</a></p>
 <p>Inherited from BasePlayback.threeDOptions</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/pannerMixin.ts#L69">src/pannerMixin.ts:69</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/pannerMixin.ts#L69">src/pannerMixin.ts:69</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="volume"><span>volume</span><a href="#volume" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -534,7 +548,7 @@ Use this to manually wire the playback into custom audio graphs.</p>
 <p>Implementation of <a href="../interfaces/BaseSound.html">BaseSound</a>.<a href="../interfaces/BaseSound.html#volume">volume</a></p>
 <p>Overrides BasePlayback.volume</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L254">src/playback.ts:254</a></li></ul></aside></div></li>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L330">src/playback.ts:330</a></li></ul></aside></div></li>
 <li>
 <div class="tsd-signature" id="volumevolume-1"><span class="tsd-signature-keyword">set</span> <span class="tsd-kind-set-signature">volume</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">volume</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span></div>
 <div class="tsd-description">
@@ -546,7 +560,7 @@ Use this to manually wire the playback into custom audio graphs.</p>
 <p>Implementation of <a href="../interfaces/BaseSound.html">BaseSound</a>.<a href="../interfaces/BaseSound.html#volume">volume</a></p>
 <p>Overrides BasePlayback.volume</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L258">src/playback.ts:258</a></li></ul></aside></div></li></ul></section></section></details>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L334">src/playback.ts:334</a></li></ul></aside></div></li></ul></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="methods-1">Methods<a href="#methods-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -565,7 +579,7 @@ Use this to manually wire the playback into custom audio graphs.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/AudioNode.html" class="tsd-signature-type tsd-kind-interface">AudioNode</a><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback._addFilterEffect</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/basePlayback.ts#L68">src/basePlayback.ts:68</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/basePlayback.ts#L68">src/basePlayback.ts:68</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="_addsourceeffect"><span>_<wbr/>add<wbr/>Source<wbr/>Effect</span><a href="#_addsourceeffect" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -581,7 +595,7 @@ Use this to manually wire the playback into custom audio graphs.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/AudioNode.html" class="tsd-signature-type tsd-kind-interface">AudioNode</a><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback._addSourceEffect</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/basePlayback.ts#L63">src/basePlayback.ts:63</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/basePlayback.ts#L63">src/basePlayback.ts:63</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="_snapspatialmotion"><span>_<wbr/>snap<wbr/>Spatial<wbr/>Motion</span><a href="#_snapspatialmotion" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -593,7 +607,7 @@ Use this to manually wire the playback into custom audio graphs.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback._snapSpatialMotion</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/pannerMixin.ts#L59">src/pannerMixin.ts:59</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/pannerMixin.ts#L59">src/pannerMixin.ts:59</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="_validateloopcount"><span>_<wbr/>validate<wbr/>Loop<wbr/>Count</span><a href="#_validateloopcount" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -608,7 +622,7 @@ Use this to manually wire the playback into custom audio graphs.</p>
 <li><span><span class="tsd-kind-parameter">loopCount</span>: <a href="../types/LoopCount.html" class="tsd-signature-type tsd-kind-type-alias">LoopCount</a></span></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L247">src/playback.ts:247</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L323">src/playback.ts:323</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="_validatespatialoptions"><span>_<wbr/>validate<wbr/>Spatial<wbr/>Options</span><a href="#_validatespatialoptions" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -624,7 +638,7 @@ Use this to manually wire the playback into custom audio graphs.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback._validateSpatialOptions</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/pannerMixin.ts#L61">src/pannerMixin.ts:61</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/pannerMixin.ts#L61">src/pannerMixin.ts:61</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="addeffect"><span>add<wbr/>Effect</span><a href="#addeffect" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -640,7 +654,7 @@ Use this to manually wire the playback into custom audio graphs.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/AudioNode.html" class="tsd-signature-type tsd-kind-interface">AudioNode</a><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback.addEffect</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/basePlayback.ts#L54">src/basePlayback.ts:54</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/basePlayback.ts#L54">src/basePlayback.ts:54</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="addfilter"><span>add<wbr/>Filter</span><a href="#addfilter" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -655,7 +669,7 @@ Use this to manually wire the playback into custom audio graphs.</p>
 <p>Implementation of <a href="../interfaces/BaseSound.html">BaseSound</a>.<a href="../interfaces/BaseSound.html#addfilter">addFilter</a></p>
 <p>Overrides BasePlayback.addFilter</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L899">src/playback.ts:899</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L1036">src/playback.ts:1036</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="addfilters"><span>add<wbr/>Filters</span><a href="#addfilters" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -669,7 +683,7 @@ Use this to manually wire the playback into custom audio graphs.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback.addFilters</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/filters.ts#L42">src/filters.ts:42</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/filters.ts#L42">src/filters.ts:42</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="cancelfade"><span>cancel<wbr/>Fade</span><a href="#cancelfade" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -681,7 +695,7 @@ Use this to manually wire the playback into custom audio graphs.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback.cancelFade</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/basePlayback.ts#L284">src/basePlayback.ts:284</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/basePlayback.ts#L284">src/basePlayback.ts:284</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="cleanup"><span>cleanup</span><a href="#cleanup" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -694,7 +708,7 @@ This method should be called when the audio is no longer needed to free up resou
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Overrides BasePlayback.cleanup</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L852">src/playback.ts:852</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L987">src/playback.ts:987</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="clone"><span>clone</span><a href="#clone" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -716,7 +730,7 @@ The clone is connected to the origin Sound's primary route and registered with t
 <h4 class="tsd-anchor-link" id="throws-5">Throws<a href="#throws-5" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>Throws an error if the sound has been cleaned up.</p>
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L1163">src/playback.ts:1163</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L1300">src/playback.ts:1300</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="configurefadeout"><span>configure<wbr/>Fade<wbr/>Out</span><a href="#configurefadeout" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -736,7 +750,7 @@ The clone is connected to the origin Sound's primary route and registered with t
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L587">src/playback.ts:587</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L722">src/playback.ts:722</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="connect"><span>connect</span><a href="#connect" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -762,7 +776,7 @@ Follows the Web Audio API connection pattern.</p>
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L1128">src/playback.ts:1128</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L1265">src/playback.ts:1265</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="disconnect"><span>disconnect</span><a href="#disconnect" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -794,7 +808,7 @@ If omitted, disconnects from all destinations.</p>
 
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L1147">src/playback.ts:1147</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L1284">src/playback.ts:1284</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="emit"><span>emit</span><a href="#emit" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -813,7 +827,7 @@ If omitted, disconnects from all destinations.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback.emit</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/basePlayback.ts#L258">src/basePlayback.ts:258</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/basePlayback.ts#L258">src/basePlayback.ts:258</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="emitasync"><span>emit<wbr/>Async</span><a href="#emitasync" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -832,7 +846,7 @@ If omitted, disconnects from all destinations.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback.emitAsync</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/basePlayback.ts#L262">src/basePlayback.ts:262</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/basePlayback.ts#L262">src/basePlayback.ts:262</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-protected tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="emitpaused"><code class="tsd-tag">Protected</code><span>emit<wbr/>Paused</span><a href="#emitpaused" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-protected tsd-is-inherited">
@@ -842,7 +856,7 @@ If omitted, disconnects from all destinations.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback.emitPaused</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/basePlayback.ts#L225">src/basePlayback.ts:225</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/basePlayback.ts#L225">src/basePlayback.ts:225</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-protected">
 <h3 class="tsd-anchor-link" id="emitplaystarted"><code class="tsd-tag">Protected</code><span>emit<wbr/>Play<wbr/>Started</span><a href="#emitplaystarted" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-protected">
@@ -856,7 +870,7 @@ If omitted, disconnects from all destinations.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Overrides BasePlayback.emitPlayStarted</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L495">src/playback.ts:495</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L630">src/playback.ts:630</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-protected tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="emitstopped"><code class="tsd-tag">Protected</code><span>emit<wbr/>Stopped</span><a href="#emitstopped" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-protected tsd-is-inherited">
@@ -866,7 +880,7 @@ If omitted, disconnects from all destinations.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback.emitStopped</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/basePlayback.ts#L234">src/basePlayback.ts:234</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/basePlayback.ts#L234">src/basePlayback.ts:234</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="fadein"><span>fade<wbr/>In</span><a href="#fadein" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -893,7 +907,7 @@ Optionally stores config to re-trigger the fade on each loop iteration.</p>
 <p>Implementation of <a href="../interfaces/BaseSound.html">BaseSound</a>.<a href="../interfaces/BaseSound.html#fadein">fadeIn</a></p>
 <p>Overrides BasePlayback.fadeIn</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L569">src/playback.ts:569</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L704">src/playback.ts:704</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="fadeout"><span>fade<wbr/>Out</span><a href="#fadeout" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -909,7 +923,7 @@ Optionally stores config to re-trigger the fade on each loop iteration.</p>
 <p>Implementation of <a href="../interfaces/BaseSound.html">BaseSound</a>.<a href="../interfaces/BaseSound.html#fadeout">fadeOut</a></p>
 <p>Inherited from BasePlayback.fadeOut</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/volumeMixin.ts#L27">src/volumeMixin.ts:27</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/volumeMixin.ts#L27">src/volumeMixin.ts:27</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="fadeto"><span>fade<wbr/>To</span><a href="#fadeto" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -929,7 +943,7 @@ Optionally stores config to re-trigger the fade on each loop iteration.</p>
 <p>Implementation of <a href="../interfaces/BaseSound.html">BaseSound</a>.<a href="../interfaces/BaseSound.html#fadeto">fadeTo</a></p>
 <p>Inherited from BasePlayback.fadeTo</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/basePlayback.ts#L269">src/basePlayback.ts:269</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/basePlayback.ts#L269">src/basePlayback.ts:269</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="isfilterbypassed"><span>is<wbr/>Filter<wbr/>Bypassed</span><a href="#isfilterbypassed" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -943,7 +957,7 @@ Optionally stores config to re-trigger the fade on each loop iteration.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback.isFilterBypassed</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/basePlayback.ts#L154">src/basePlayback.ts:154</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/basePlayback.ts#L154">src/basePlayback.ts:154</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="loop"><span>loop</span><a href="#loop" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -965,7 +979,7 @@ Optionally stores config to re-trigger the fade on each loop iteration.</p>
 <h4 class="tsd-anchor-link" id="throws-8">Throws<a href="#throws-8" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>Throws an error if the sound has been cleaned up or if the source type is unsupported.</p>
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L916">src/playback.ts:916</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L1053">src/playback.ts:1053</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="loopended"><span>loop<wbr/>Ended</span><a href="#loopended" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -978,7 +992,7 @@ It manages looping logic and restarts playback if necessary.</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L296">src/playback.ts:296</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L431">src/playback.ts:431</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-protected tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="markpaused"><code class="tsd-tag">Protected</code><span>mark<wbr/>Paused</span><a href="#markpaused" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-protected tsd-is-inherited">
@@ -988,7 +1002,7 @@ It manages looping logic and restarts playback if necessary.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback.markPaused</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/basePlayback.ts#L203">src/basePlayback.ts:203</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/basePlayback.ts#L203">src/basePlayback.ts:203</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-protected tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="markplaying"><code class="tsd-tag">Protected</code><span>mark<wbr/>Playing</span><a href="#markplaying" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-protected tsd-is-inherited">
@@ -998,7 +1012,7 @@ It manages looping logic and restarts playback if necessary.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback.markPlaying</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/basePlayback.ts#L199">src/basePlayback.ts:199</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/basePlayback.ts#L199">src/basePlayback.ts:199</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-protected tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="markstopped"><code class="tsd-tag">Protected</code><span>mark<wbr/>Stopped</span><a href="#markstopped" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-protected tsd-is-inherited">
@@ -1008,7 +1022,7 @@ It manages looping logic and restarts playback if necessary.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback.markStopped</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/basePlayback.ts#L207">src/basePlayback.ts:207</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/basePlayback.ts#L207">src/basePlayback.ts:207</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="off"><span>off</span><a href="#off" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -1029,7 +1043,7 @@ It manages looping logic and restarts playback if necessary.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback.off</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/basePlayback.ts#L254">src/basePlayback.ts:254</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/basePlayback.ts#L254">src/basePlayback.ts:254</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="on"><span>on</span><a href="#on" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -1051,7 +1065,7 @@ It manages looping logic and restarts playback if necessary.</p>
 <aside class="tsd-sources">
 <p>Inherited from BasePlayback.on</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/basePlayback.ts#L247">src/basePlayback.ts:247</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/basePlayback.ts#L247">src/basePlayback.ts:247</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="pause"><span>pause</span><a href="#pause" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -1062,7 +1076,7 @@ It manages looping logic and restarts playback if necessary.</p>
 <p>Implementation of <a href="../interfaces/BaseSound.html">BaseSound</a>.<a href="../interfaces/BaseSound.html#pause">pause</a></p>
 <p>Overrides BasePlayback.pause</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L505">src/playback.ts:505</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L640">src/playback.ts:640</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="play"><span>play</span><a href="#play" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -1084,7 +1098,7 @@ It manages looping logic and restarts playback if necessary.</p>
 <p>Implementation of <a href="../interfaces/BaseSound.html">BaseSound</a>.<a href="../interfaces/BaseSound.html#play">play</a></p>
 <p>Overrides BasePlayback.play</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L379">src/playback.ts:379</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L514">src/playback.ts:514</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="prepareseek"><span>prepare<wbr/>Seek</span><a href="#prepareseek" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -1107,7 +1121,7 @@ rejects with TimeoutError. Browser media seeking is not sample accurate.</p>
 <li><span><span class="tsd-kind-parameter">options</span>: <a href="../interfaces/PrepareSeekOptions.html" class="tsd-signature-type tsd-kind-interface">PrepareSeekOptions</a><span class="tsd-signature-symbol"> = {}</span></span></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L622">src/playback.ts:622</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L757">src/playback.ts:757</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="rampeffectparam"><span>ramp<wbr/>Effect<wbr/>Param</span><a href="#rampeffectparam" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -1124,7 +1138,7 @@ rejects with TimeoutError. Browser media seeking is not sample accurate.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback.rampEffectParam</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/basePlayback.ts#L110">src/basePlayback.ts:110</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/basePlayback.ts#L110">src/basePlayback.ts:110</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="rampfilterparam"><span>ramp<wbr/>Filter<wbr/>Param</span><a href="#rampfilterparam" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -1141,7 +1155,7 @@ rejects with TimeoutError. Browser media seeking is not sample accurate.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback.rampFilterParam</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/basePlayback.ts#L158">src/basePlayback.ts:158</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/basePlayback.ts#L158">src/basePlayback.ts:158</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="removefilter"><span>remove<wbr/>Filter</span><a href="#removefilter" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -1156,7 +1170,7 @@ rejects with TimeoutError. Browser media seeking is not sample accurate.</p>
 <p>Implementation of <a href="../interfaces/BaseSound.html">BaseSound</a>.<a href="../interfaces/BaseSound.html#removefilter">removeFilter</a></p>
 <p>Overrides BasePlayback.removeFilter</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L904">src/playback.ts:904</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L1041">src/playback.ts:1041</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="schedulestop"><span>schedule<wbr/>Stop</span><a href="#schedulestop" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -1175,7 +1189,7 @@ Legacy numeric repeats and ended-time fade-outs cannot share this per-source dea
 <li><span><span class="tsd-kind-parameter">atAudioSeconds</span>: <span class="tsd-signature-type">number</span></span></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L231">src/playback.ts:231</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L307">src/playback.ts:307</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="seek"><span>seek</span><a href="#seek" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -1189,7 +1203,48 @@ Legacy numeric repeats and ended-time fade-outs cannot share this per-source dea
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/BaseSound.html">BaseSound</a>.<a href="../interfaces/BaseSound.html#seek">seek</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L736">src/playback.ts:736</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L871">src/playback.ts:871</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="setbandgains"><span>set<wbr/>Band<wbr/>Gains</span><a href="#setbandgains" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="setbandgains-1"><span class="tsd-kind-call-signature">setBandGains</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">gains</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">durationMs</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#setbandgains-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Renders per-band attenuation for this voice (for example air absorption over
+the path, or transmission through an obstacle) independently of volume,
+fades, and positioning. The caller owns geometry, materials, and policy.</p>
+<p><code>gains</code> holds one linear gain in [0, 1] per octave band of
+OCTAVE_BAND_CENTERS (125 Hz to 16 kHz). A broadband gain carries the common
+level and a cascade of a low shelf, six peaking filters and a high shelf
+shapes the rest, designed per call so the response at every band center is
+within 1 dB of the target wherever the target is above -30 dB; bands at or
+below -30 dB render at or below -30 dB. Below 125 Hz and above 16 kHz the
+response follows the end shelves rather than returning to unity. Bands
+whose filter frequency is at or above 0.45 times the sample rate are left
+flat (the 16 kHz band below a 17.8 kHz sample rate, for example).</p>
+<p>The stage sits after user effects and before the panner. Nodes are
+allocated on the first call with any gain other than 1 and reused,
+including after a return to all ones, which is transparent.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">gains</span>: <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">[]</span></span>
+<div class="tsd-comment tsd-typography"><p>Eight linear band gains in [0, 1].</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">durationMs</span>: <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol"> = 50</span></span>
+<div class="tsd-comment tsd-typography"><p>Linear transition duration in milliseconds, default 50; 0 applies immediately.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-10">Throws<a href="#throws-10" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>For a wrong length, a gain outside [0, 1], or a negative/non-finite duration.</p>
+</div>
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-11">Throws<a href="#throws-11" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>If this playback has been cleaned up.</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L160">src/playback.ts:160</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-protected">
 <h3 class="tsd-anchor-link" id="seteffectchainendpoints"><code class="tsd-tag">Protected</code><span>set<wbr/>Effect<wbr/>Chain<wbr/>Endpoints</span><a href="#seteffectchainendpoints" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-protected">
@@ -1204,7 +1259,7 @@ Legacy numeric repeats and ended-time fade-outs cannot share this per-source dea
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Overrides BasePlayback.setEffectChainEndpoints</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L152">src/playback.ts:152</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L220">src/playback.ts:220</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="setfilterbypassed"><span>set<wbr/>Filter<wbr/>Bypassed</span><a href="#setfilterbypassed" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -1219,7 +1274,7 @@ Legacy numeric repeats and ended-time fade-outs cannot share this per-source dea
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback.setFilterBypassed</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/basePlayback.ts#L147">src/basePlayback.ts:147</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/basePlayback.ts#L147">src/basePlayback.ts:147</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="setfilterorder"><span>set<wbr/>Filter<wbr/>Order</span><a href="#setfilterorder" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -1233,7 +1288,7 @@ Legacy numeric repeats and ended-time fade-outs cannot share this per-source dea
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback.setFilterOrder</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/basePlayback.ts#L138">src/basePlayback.ts:138</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/basePlayback.ts#L138">src/basePlayback.ts:138</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="setgainnode"><span>set<wbr/>Gain<wbr/>Node</span><a href="#setgainnode" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -1247,7 +1302,7 @@ Legacy numeric repeats and ended-time fade-outs cannot share this per-source dea
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback.setGainNode</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/volumeMixin.ts#L14">src/volumeMixin.ts:14</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/volumeMixin.ts#L14">src/volumeMixin.ts:14</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="setloopregion"><span>set<wbr/>Loop<wbr/>Region</span><a href="#setloopregion" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -1265,39 +1320,7 @@ Numeric repeats and per-loop fades are unsupported with explicit bounds.</p>
 <li><span><span class="tsd-kind-parameter">endSeconds</span>: <span class="tsd-signature-type">number</span></span></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L197">src/playback.ts:197</a></li></ul></aside></div></li></ul></section>
-<section class="tsd-panel tsd-member">
-<h3 class="tsd-anchor-link" id="setocclusion"><span>set<wbr/>Occlusion</span><a href="#setocclusion" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<ul class="tsd-signatures">
-<li class="">
-<div class="tsd-signature tsd-anchor-link" id="setocclusion-1"><span class="tsd-kind-call-signature">setOcclusion</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">amount</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">duration</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#setocclusion-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
-<div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Renders obstruction for this voice independently of volume, fades, and positioning.
-The caller owns geometry, materials, and policy; Cacophony only renders the amount.
-Finite amounts clamp to [0, 1]; non-finite amounts throw RangeError.
-A dedicated pre-panner low-pass opens to Nyquist at 0 and closes logarithmically
-to 800 Hz at 1, with attenuation from 0 to -18 dB. Resetting to 0 is transparent.
-Nodes are allocated on the first nonzero amount and reused, including after reset.</p>
-</div>
-<div class="tsd-parameters">
-<h4 class="tsd-parameters-title">Parameters</h4>
-<ul class="tsd-parameter-list">
-<li><span><span class="tsd-kind-parameter">amount</span>: <span class="tsd-signature-type">number</span></span>
-<div class="tsd-comment tsd-typography"><p>0 for a clear path, 1 for maximum obstruction.</p>
-</div></li>
-<li><span><span class="tsd-kind-parameter">duration</span>: <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol"> = 50</span></span>
-<div class="tsd-comment tsd-typography"><p>Linear transition duration in milliseconds, default 50; 0 applies immediately.</p>
-</div></li></ul></div>
-<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4>
-<div class="tsd-comment tsd-typography">
-<div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-10">Throws<a href="#throws-10" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>For a non-finite amount or a negative/non-finite duration.</p>
-</div>
-<div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws-11">Throws<a href="#throws-11" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>If this playback has been cleaned up.</p>
-</div></div><aside class="tsd-sources">
-<ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L137">src/playback.ts:137</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L273">src/playback.ts:273</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="setpannernode"><span>set<wbr/>Panner<wbr/>Node</span><a href="#setpannernode" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -1311,7 +1334,7 @@ Nodes are allocated on the first nonzero amount and reused, including after rese
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback.setPannerNode</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/pannerMixin.ts#L63">src/pannerMixin.ts:63</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/pannerMixin.ts#L63">src/pannerMixin.ts:63</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="setpantype"><span>set<wbr/>Pan<wbr/>Type</span><a href="#setpantype" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -1326,7 +1349,7 @@ Nodes are allocated on the first nonzero amount and reused, including after rese
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Inherited from BasePlayback.setPanType</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/basePlayback.ts#L170">src/basePlayback.ts:170</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/basePlayback.ts#L170">src/basePlayback.ts:170</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="setpitchshift"><span>set<wbr/>Pitch<wbr/>Shift</span><a href="#setpitchshift" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -1355,7 +1378,76 @@ octave, 0.5 = -1 octave).</p>
 <h4 class="tsd-anchor-link" id="throws-12">Throws<a href="#throws-12" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>if the playback has been cleaned up or factor &lt;= 0.</p>
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L1045">src/playback.ts:1045</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L1182">src/playback.ts:1182</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="setplaybackrate"><span>set<wbr/>Playback<wbr/>Rate</span><a href="#setplaybackrate" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="setplaybackrate-1"><span class="tsd-kind-call-signature">setPlaybackRate</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">rate</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">durationMs</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#setplaybackrate-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Changes the playback rate, ramping a decoded-buffer source's rate linearly
+from its current value over <code>durationMs</code>. Media-element sources cannot ramp
+and take the rate at once. The source position stays exact through a ramp:
+<a href="#currenttime" class="tsd-kind-accessor">currentTime</a>, pause and loop bookkeeping integrate the rate over time.
+<a href="#playbackrate" class="tsd-kind-accessor">playbackRate</a> reports the requested (target) rate.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">rate</span>: <span class="tsd-signature-type">number</span></span>
+<div class="tsd-comment tsd-typography"><p>Target rate, greater than 0.</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">durationMs</span>: <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol"> = 0</span></span>
+<div class="tsd-comment tsd-typography"><p>Linear ramp duration in milliseconds, default 0 (immediate).</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-13">Throws<a href="#throws-13" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>If the rate is not greater than 0.</p>
+</div>
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-14">Throws<a href="#throws-14" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>For a negative or non-finite duration.</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L358">src/playback.ts:358</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="setreflections"><span>set<wbr/>Reflections</span><a href="#setreflections" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="setreflections-1"><span class="tsd-kind-call-signature">setReflections</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">images</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="../interfaces/ReflectionImage.html" class="tsd-signature-type tsd-kind-interface">ReflectionImage</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">durationMs</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#setreflections-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Adds early reflections: mirrored copies of this voice heard from other
+positions. Each image taps the voice after its effect chain and before its
+band stage and panner, then passes a delay, a band cascade (the same design
+as <a href="#setbandgains" class="tsd-kind-method">setBandGains</a>, with <code>gain</code> as an extra broadband factor) and its
+own panner, and joins the voice's output, so volume and fades apply to it.
+The image panner only pans: it applies no distance attenuation (the caller's
+<code>gain</code> carries it). Image panners use the voice panner's panning model when
+the voice is HRTF-panned and equal-power panning otherwise, chosen when the
+stage is built.</p>
+<p>An update with the same image count ramps delays, positions and gains in
+place over <code>durationMs</code>; a different count rebuilds the images at their new
+values immediately; an empty array removes the stage.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">images</span>: <span class="tsd-signature-keyword">readonly</span> <a href="../interfaces/ReflectionImage.html" class="tsd-signature-type tsd-kind-interface">ReflectionImage</a><span class="tsd-signature-symbol">[]</span></span>
+<div class="tsd-comment tsd-typography"><p>Image positions (listener frame), delays in seconds after the direct signal (0..1), linear gains and eight band gains each.</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">durationMs</span>: <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol"> = 50</span></span>
+<div class="tsd-comment tsd-typography"><p>Linear transition duration in milliseconds, default 50; 0 applies immediately.</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-15">Throws<a href="#throws-15" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>For invalid image fields or a negative/non-finite duration.</p>
+</div>
+<div class="tsd-tag-throws">
+<h4 class="tsd-anchor-link" id="throws-16">Throws<a href="#throws-16" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>If this playback has been cleaned up or the context cannot create delay nodes.</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L200">src/playback.ts:200</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="stop"><span>stop</span><a href="#stop" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -1366,7 +1458,7 @@ octave, 0.5 = -1 octave).</p>
 <p>Implementation of <a href="../interfaces/BaseSound.html">BaseSound</a>.<a href="../interfaces/BaseSound.html#stop">stop</a></p>
 <p>Overrides BasePlayback.stop</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L533">src/playback.ts:533</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L668">src/playback.ts:668</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="stopwithfade"><span>stop<wbr/>With<wbr/>Fade</span><a href="#stopwithfade" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -1388,7 +1480,7 @@ octave, 0.5 = -1 octave).</p>
 <aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/BaseSound.html">BaseSound</a>.<a href="../interfaces/BaseSound.html#stopwithfade">stopWithFade</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/51a6f31f03e6a4a0de4e8c0b65d88c3d241af0f2/src/playback.ts#L598">src/playback.ts:598</a></li></ul></aside></div></li></ul></section></section></details></div>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/1873560672897416510fbc375847f9a869b483e5/src/playback.ts#L733">src/playback.ts:733</a></li></ul></aside></div></li></ul></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
@@ -1409,9 +1501,9 @@ octave, 0.5 = -1 octave).</p>
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Properties</summary>
 <div><a href="#_effectchain" class="tsd-is-protected tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>_<wbr/>effect<wbr/>Chain</span></a><a href="#_fadeinconfig"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>_<wbr/>fade<wbr/>In<wbr/>Config</span></a><a href="#_fadeoutconfig"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>_<wbr/>fade<wbr/>Out<wbr/>Config</span></a><a href="#_filters" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>_<wbr/>filters</span></a><a href="#_isfading" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>_<wbr/>is<wbr/>Fading</span></a><a href="#_loopendcallback"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>_<wbr/>loop<wbr/>End<wbr/>Callback</span></a><a href="#_pantype" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>_<wbr/>pan<wbr/>Type</span></a><a href="#_sendgains" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>_<wbr/>send<wbr/>Gains</span></a><a href="#_state" class="tsd-is-protected tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>_<wbr/>state</span></a><a href="#currentloop"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>current<wbr/>Loop</span></a><a href="#eventemitter" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>event<wbr/>Emitter</span></a><a href="#gainnode" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>gain<wbr/>Node</span></a><a href="#loopcount"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>loop<wbr/>Count</span></a><a href="#origin" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>origin</span></a><a href="#panner" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>panner</span></a><a href="#pantype" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>pan<wbr/>Type</span></a><a href="#position" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>position</span></a><a href="#source"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>source</span></a><a href="#spatialsmoothingtau" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>spatial<wbr/>Smoothing<wbr/>Tau</span></a></div></details>
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Accessors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Accessors</summary>
-<div><a href="#_spatialsmoothingactive" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>_<wbr/>spatial<wbr/>Smoothing<wbr/>Active</span></a><a href="#currenttime"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>current<wbr/>Time</span></a><a href="#duration"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>duration</span></a><a href="#filters" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>filters</span></a><a href="#isfading" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>is<wbr/>Fading</span></a><a href="#ispaused" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>is<wbr/>Paused</span></a><a href="#isplaying" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>is<wbr/>Playing</span></a><a href="#occlusion"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>occlusion</span></a><a href="#outputnode"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>output<wbr/>Node</span></a><a href="#pitchshift"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>pitch<wbr/>Shift</span></a><a href="#playbackrate"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>playback<wbr/>Rate</span></a><a href="#sourceloop"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>source<wbr/>Loop</span></a><a href="#state" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>state</span></a><a href="#stereopan" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>stereo<wbr/>Pan</span></a><a href="#supportscliploop"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>supports<wbr/>Clip<wbr/>Loop</span></a><a href="#threedoptions" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>three<wbr/>D<wbr/>Options</span></a><a href="#volume"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>volume</span></a></div></details>
+<div><a href="#_spatialsmoothingactive" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>_<wbr/>spatial<wbr/>Smoothing<wbr/>Active</span></a><a href="#bandgains"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>band<wbr/>Gains</span></a><a href="#currenttime"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>current<wbr/>Time</span></a><a href="#duration"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>duration</span></a><a href="#filters" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>filters</span></a><a href="#isfading" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>is<wbr/>Fading</span></a><a href="#ispaused" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>is<wbr/>Paused</span></a><a href="#isplaying" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>is<wbr/>Playing</span></a><a href="#outputnode"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>output<wbr/>Node</span></a><a href="#pitchshift"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>pitch<wbr/>Shift</span></a><a href="#playbackrate"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>playback<wbr/>Rate</span></a><a href="#reflections"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>reflections</span></a><a href="#sourceloop"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>source<wbr/>Loop</span></a><a href="#state" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>state</span></a><a href="#stereopan" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>stereo<wbr/>Pan</span></a><a href="#supportscliploop"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>supports<wbr/>Clip<wbr/>Loop</span></a><a href="#threedoptions" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>three<wbr/>D<wbr/>Options</span></a><a href="#volume"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>volume</span></a></div></details>
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Methods</summary>
-<div><a href="#_addfiltereffect" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>_<wbr/>add<wbr/>Filter<wbr/>Effect</span></a><a href="#_addsourceeffect" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>_<wbr/>add<wbr/>Source<wbr/>Effect</span></a><a href="#_snapspatialmotion" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>_<wbr/>snap<wbr/>Spatial<wbr/>Motion</span></a><a href="#_validateloopcount"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>_<wbr/>validate<wbr/>Loop<wbr/>Count</span></a><a href="#_validatespatialoptions" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>_<wbr/>validate<wbr/>Spatial<wbr/>Options</span></a><a href="#addeffect" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>add<wbr/>Effect</span></a><a href="#addfilter"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>add<wbr/>Filter</span></a><a href="#addfilters" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>add<wbr/>Filters</span></a><a href="#cancelfade" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>cancel<wbr/>Fade</span></a><a href="#cleanup"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>cleanup</span></a><a href="#clone"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>clone</span></a><a href="#configurefadeout"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>configure<wbr/>Fade<wbr/>Out</span></a><a href="#connect"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>connect</span></a><a href="#disconnect"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>disconnect</span></a><a href="#emit" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>emit</span></a><a href="#emitasync" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>emit<wbr/>Async</span></a><a href="#emitpaused" class="tsd-is-protected tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>emit<wbr/>Paused</span></a><a href="#emitplaystarted" class="tsd-is-protected"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>emit<wbr/>Play<wbr/>Started</span></a><a href="#emitstopped" class="tsd-is-protected tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>emit<wbr/>Stopped</span></a><a href="#fadein"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>fade<wbr/>In</span></a><a href="#fadeout" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>fade<wbr/>Out</span></a><a href="#fadeto" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>fade<wbr/>To</span></a><a href="#isfilterbypassed" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>is<wbr/>Filter<wbr/>Bypassed</span></a><a href="#loop"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>loop</span></a><a href="#loopended"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>loop<wbr/>Ended</span></a><a href="#markpaused" class="tsd-is-protected tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>mark<wbr/>Paused</span></a><a href="#markplaying" class="tsd-is-protected tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>mark<wbr/>Playing</span></a><a href="#markstopped" class="tsd-is-protected tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>mark<wbr/>Stopped</span></a><a href="#off" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>off</span></a><a href="#on" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>on</span></a><a href="#pause"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>pause</span></a><a href="#play"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>play</span></a><a href="#prepareseek"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>prepare<wbr/>Seek</span></a><a href="#rampeffectparam" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>ramp<wbr/>Effect<wbr/>Param</span></a><a href="#rampfilterparam" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>ramp<wbr/>Filter<wbr/>Param</span></a><a href="#removefilter"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>remove<wbr/>Filter</span></a><a href="#schedulestop"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>schedule<wbr/>Stop</span></a><a href="#seek"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>seek</span></a><a href="#seteffectchainendpoints" class="tsd-is-protected"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Effect<wbr/>Chain<wbr/>Endpoints</span></a><a href="#setfilterbypassed" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Filter<wbr/>Bypassed</span></a><a href="#setfilterorder" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Filter<wbr/>Order</span></a><a href="#setgainnode" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Gain<wbr/>Node</span></a><a href="#setloopregion"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Loop<wbr/>Region</span></a><a href="#setocclusion"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Occlusion</span></a><a href="#setpannernode" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Panner<wbr/>Node</span></a><a href="#setpantype" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Pan<wbr/>Type</span></a><a href="#setpitchshift"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Pitch<wbr/>Shift</span></a><a href="#stop"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>stop</span></a><a href="#stopwithfade"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>stop<wbr/>With<wbr/>Fade</span></a></div></details></div></details></div>
+<div><a href="#_addfiltereffect" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>_<wbr/>add<wbr/>Filter<wbr/>Effect</span></a><a href="#_addsourceeffect" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>_<wbr/>add<wbr/>Source<wbr/>Effect</span></a><a href="#_snapspatialmotion" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>_<wbr/>snap<wbr/>Spatial<wbr/>Motion</span></a><a href="#_validateloopcount"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>_<wbr/>validate<wbr/>Loop<wbr/>Count</span></a><a href="#_validatespatialoptions" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>_<wbr/>validate<wbr/>Spatial<wbr/>Options</span></a><a href="#addeffect" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>add<wbr/>Effect</span></a><a href="#addfilter"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>add<wbr/>Filter</span></a><a href="#addfilters" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>add<wbr/>Filters</span></a><a href="#cancelfade" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>cancel<wbr/>Fade</span></a><a href="#cleanup"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>cleanup</span></a><a href="#clone"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>clone</span></a><a href="#configurefadeout"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>configure<wbr/>Fade<wbr/>Out</span></a><a href="#connect"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>connect</span></a><a href="#disconnect"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>disconnect</span></a><a href="#emit" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>emit</span></a><a href="#emitasync" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>emit<wbr/>Async</span></a><a href="#emitpaused" class="tsd-is-protected tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>emit<wbr/>Paused</span></a><a href="#emitplaystarted" class="tsd-is-protected"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>emit<wbr/>Play<wbr/>Started</span></a><a href="#emitstopped" class="tsd-is-protected tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>emit<wbr/>Stopped</span></a><a href="#fadein"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>fade<wbr/>In</span></a><a href="#fadeout" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>fade<wbr/>Out</span></a><a href="#fadeto" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>fade<wbr/>To</span></a><a href="#isfilterbypassed" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>is<wbr/>Filter<wbr/>Bypassed</span></a><a href="#loop"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>loop</span></a><a href="#loopended"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>loop<wbr/>Ended</span></a><a href="#markpaused" class="tsd-is-protected tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>mark<wbr/>Paused</span></a><a href="#markplaying" class="tsd-is-protected tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>mark<wbr/>Playing</span></a><a href="#markstopped" class="tsd-is-protected tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>mark<wbr/>Stopped</span></a><a href="#off" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>off</span></a><a href="#on" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>on</span></a><a href="#pause"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>pause</span></a><a href="#play"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>play</span></a><a href="#prepareseek"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>prepare<wbr/>Seek</span></a><a href="#rampeffectparam" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>ramp<wbr/>Effect<wbr/>Param</span></a><a href="#rampfilterparam" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>ramp<wbr/>Filter<wbr/>Param</span></a><a href="#removefilter"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>remove<wbr/>Filter</span></a><a href="#schedulestop"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>schedule<wbr/>Stop</span></a><a href="#seek"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>seek</span></a><a href="#setbandgains"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Band<wbr/>Gains</span></a><a href="#seteffectchainendpoints" class="tsd-is-protected"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Effect<wbr/>Chain<wbr/>Endpoints</span></a><a href="#setfilterbypassed" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Filter<wbr/>Bypassed</span></a><a href="#setfilterorder" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Filter<wbr/>Order</span></a><a href="#setgainnode" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Gain<wbr/>Node</span></a><a href="#setloopregion"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Loop<wbr/>Region</span></a><a href="#setpannernode" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Panner<wbr/>Node</span></a><a href="#setpantype" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Pan<wbr/>Type</span></a><a href="#setpitchshift"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Pitch<wbr/>Shift</span></a><a href="#setplaybackrate"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Playback<wbr/>Rate</span></a><a href="#setreflections"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>set<wbr/>Reflections</span></a><a href="#stop"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>stop</span></a><a href="#stopwithfade"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>stop<wbr/>With<wbr/>Fade</span></a></div></details></div></details></div>
 <div class="site-menu">
 <nav class="tsd-navigation"><a href="../modules.html">cacophony</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">
