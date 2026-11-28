@@ -677,7 +677,7 @@
         decay.addEventListener("input", () => { decayVal.textContent = `${decay.value} s`; });
         const ab = makeEffectAB({
           label: "FDN reverb",
-          makeEffect: () => cacophony.createFdnReverb({ decayTime: parseFloat(decay.value), mix: 0.6 }),
+          makeEffect: () => cacophony.createFdnReverb({ decayTimes: new Array(8).fill(parseFloat(decay.value)), mix: 0.6 }),
         });
         const stopBtn = document.getElementById("reverbStop");
         document.getElementById("reverbDry").addEventListener("click", () => { ab.play(false); stopBtn.disabled = false; });

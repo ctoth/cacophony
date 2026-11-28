@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { parseFxToken } from "./commands";
-import { aliasesFor, EFFECT_REGISTRY, parseKvParams } from "./effects-registry";
+import { EFFECT_REGISTRY, parseKvParams } from "./effects-registry";
 
 describe("parseKvParams", () => {
   it("coerces numeric params: 'decay=2.5,mix=0.6' -> {decay:2.5, mix:0.6}", () => {
-    // reverb schema uses decayTime; `decay` is an alias for it.
     const schema = { decay: "num", mix: "num" } as const;
     expect(parseKvParams(schema, "decay=2.5,mix=0.6")).toEqual({ decay: 2.5, mix: 0.6 });
   });
@@ -35,9 +34,16 @@ describe("parseKvParams", () => {
     expect(parseKvParams({ decay: "num" }, "")).toEqual({});
   });
 
-  it("applies the reverb decay->decayTime alias", () => {
-    const out = parseKvParams(EFFECT_REGISTRY.reverb.schema, "decay=2.5,mix=0.6", aliasesFor("reverb"));
-    expect(out).toEqual({ decayTime: 2.5, mix: 0.6 });
+  it("accepts the reverb's all-band decay and per-band decay keys", () => {
+    const out = parseKvParams(EFFECT_REGISTRY.reverb.schema, "decay=2.5,decay16000=0.4,mix=0.6");
+    expect(out).toEqual({ decay: 2.5, decay16000: 0.4, mix: 0.6 });
+  });
+
+  it("expands reverb decay keys into eight band decay times", () => {
+    let received: unknown;
+    const fake = { createFdnReverb: (options: unknown) => (received = options) };
+    EFFECT_REGISTRY.reverb.factory(fake as never, { decay: 2.5, decay8000: 0.8, decay16000: 0.4, mix: 0.6 });
+    expect(received).toEqual({ mix: 0.6, decayTimes: [2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 0.8, 0.4] });
   });
 });
 

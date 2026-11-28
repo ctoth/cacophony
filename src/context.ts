@@ -73,6 +73,10 @@ export interface PannerNode extends AudioNode {
   readonly orientationZ: AudioParam;
 }
 
+export interface DelayNode extends AudioNode {
+  readonly delayTime: AudioParam;
+}
+
 export interface StereoPannerNode extends AudioNode {
   readonly pan: AudioParam;
 }
@@ -192,6 +196,8 @@ export interface BaseContext {
   createBiquadFilter(): BiquadFilterNode;
   createPanner(): PannerNode;
   createStereoPanner(): StereoPannerNode;
+  /** Optional for custom hosts; early reflections require it. */
+  createDelay?(maxDelayTime?: number): DelayNode;
   createChannelSplitter?(numberOfOutputs?: number): ChannelSplitterNode;
   createChannelMerger?(numberOfInputs?: number): ChannelMergerNode;
   createConvolver?(): ConvolverNode;

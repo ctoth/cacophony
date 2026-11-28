@@ -14,7 +14,7 @@
       const cleanupTime = 0.2;
 
       const effects = {
-        fdn: (audio) => audio.createFdnReverb({ decayTime: 1, preDelay: 0, mix: 1 }),
+        fdn: (audio) => audio.createFdnReverb({ decayTimes: new Array(8).fill(1), preDelay: 0, mix: 1 }),
         reverb: (audio) => audio.createReverb({ decay: 0.7, wet: 1, dry: 0 }),
         delay: (audio) => audio.createDelay({ delayTime: 30, feedback: 0.8, blend: 0 }),
       };

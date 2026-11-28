@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { buildHadamardMatrix, buildVelvetNoise, type FdnReverbParams, FdnReverbProcessor } from "./fdn-reverb-core";
+import { biquadMagnitudeDb, OCTAVE_BAND_CENTERS } from "../bandGains";
+import {
+  buildHadamardMatrix,
+  buildVelvetNoise,
+  designLineAbsorption,
+  FdnReverbBank,
+  type FdnReverbParams,
+  FdnReverbProcessor,
+} from "./fdn-reverb-core";
 
 const FS = 48000;
 
@@ -14,10 +22,14 @@ function makeRng(seed = 1): () => number {
   };
 }
 
+/** The same T60 in every octave band. */
+function flat(t60: number): number[] {
+  return new Array(8).fill(t60);
+}
+
 const baseParams: FdnReverbParams = {
-  decayTime: 1.0,
+  decayTimes: flat(1.0),
   preDelay: 0,
-  damping: 0,
   diffusion: 0,
   mix: 1,
 };
@@ -144,7 +156,7 @@ describe("FdnReverbProcessor — FDN reverb core (Schlecht 2019 + Jot 1991 + Fag
 
   it("unit: impulse response is entirely finite (no NaN/Inf over a long tail)", () => {
     const proc = new FdnReverbProcessor(FS, 8, makeRng());
-    const out = impulseResponse(proc, FS * 4, { ...baseParams, decayTime: 2 });
+    const out = impulseResponse(proc, FS * 4, { ...baseParams, decayTimes: flat(2) });
     for (let i = 0; i < out.length; i++) {
       expect(Number.isFinite(out[i])).toBe(true);
     }
@@ -152,7 +164,7 @@ describe("FdnReverbProcessor — FDN reverb core (Schlecht 2019 + Jot 1991 + Fag
 
   it("unit: impulse response is bounded (no runaway blow-up over a 4 s tail)", () => {
     const proc = new FdnReverbProcessor(FS, 8, makeRng());
-    const out = impulseResponse(proc, FS * 4, { ...baseParams, decayTime: 2 });
+    const out = impulseResponse(proc, FS * 4, { ...baseParams, decayTimes: flat(2) });
     let peak = 0;
     for (let i = 0; i < out.length; i++) peak = Math.max(peak, Math.abs(out[i]));
     // A lossless core fed a unit impulse can never produce a sample whose
@@ -162,18 +174,18 @@ describe("FdnReverbProcessor — FDN reverb core (Schlecht 2019 + Jot 1991 + Fag
 
   it("unit: the tail decays — late-window energy is far below early-window energy", () => {
     const proc = new FdnReverbProcessor(FS, 8, makeRng());
-    const out = impulseResponse(proc, FS * 3, { ...baseParams, decayTime: 1 });
+    const out = impulseResponse(proc, FS * 3, { ...baseParams, decayTimes: flat(1) });
     const early = energy(out, 0, FS / 2); // first 0.5 s
     const late = energy(out, FS * 2, FS * 3); // 2.0–3.0 s
     expect(late).toBeLessThan(early * 0.1);
   });
 
-  it("property: larger decayTime (T60) ⇒ slower decay (more late-tail energy)", () => {
+  it("property: larger T60 ⇒ slower decay (more late-tail energy)", () => {
     // Compare late-window energy across a sweep of T60. Monotone non-decreasing.
     const lateEnergies: number[] = [];
     for (const t60 of [0.3, 0.6, 1.0, 2.0, 4.0]) {
       const proc = new FdnReverbProcessor(FS, 8, makeRng());
-      const out = impulseResponse(proc, FS * 5, { ...baseParams, decayTime: t60 });
+      const out = impulseResponse(proc, FS * 5, { ...baseParams, decayTimes: flat(t60) });
       lateEnergies.push(energy(out, FS * 2, FS * 3)); // fixed 2-3 s window
     }
     for (let i = 1; i < lateEnergies.length; i++) {
@@ -181,24 +193,21 @@ describe("FdnReverbProcessor — FDN reverb core (Schlecht 2019 + Jot 1991 + Fag
     }
   });
 
-  it("property: stability sweep — long-tail energy never diverges for any decay/damping", () => {
+  it("property: stability sweep — long-tail energy never diverges for any decay or band tilt", () => {
     // Deterministic range loop (project property-test style). For a sweep of
-    // decay and damping, a unit impulse must leave the tail bounded: the
-    // last-second energy must be finite and small (lossless core + decay gain
-    // < 1 ⇒ poles inside/on unit circle).
+    // decay and per-band tilt (HF decay shorter by up to 20:1), a unit impulse
+    // must leave the tail bounded: the last-second energy must be finite and
+    // small (lossless core + absorption below unity ⇒ poles inside the unit circle).
     for (const t60 of [0.1, 0.5, 1, 2, 5, 10]) {
-      for (const damping of [0, 0.3, 0.7, 1]) {
+      for (const tilt of [1, 2, 5, 20]) {
         for (const n of [4, 8] as const) {
           const proc = new FdnReverbProcessor(FS, n, makeRng());
           // 4 s render: an unstable (energy-growing) core blows past the ceiling
           // far inside this window, so 4 s is ample to catch divergence while
           // keeping the full 6×4×2 = 48-config sweep fast (per-line velvet adds
           // real per-sample cost — Fagerström 2020 — so we don't over-render).
-          const out = impulseResponse(proc, FS * 4, {
-            ...baseParams,
-            decayTime: t60,
-            damping,
-          });
+          const decayTimes = flat(t60).map((t, b) => Math.max(0.001, t / tilt ** (b / 7)));
+          const out = impulseResponse(proc, FS * 4, { ...baseParams, decayTimes });
           const tailEnergy = energy(out, FS * 3, FS * 4); // last second
           expect(Number.isFinite(tailEnergy)).toBe(true);
           // Energy injected by a unit impulse is 1; a lossless-core-with-decay
@@ -212,13 +221,11 @@ describe("FdnReverbProcessor — FDN reverb core (Schlecht 2019 + Jot 1991 + Fag
     // it headroom rather than thin the coverage — the full sweep is the point.
   }, 30000);
 
-  it("property: stronger HF damping ⇒ no MORE total tail energy than no damping (absorption only removes)", () => {
+  it("property: shorter HF decay ⇒ no MORE total tail energy than a flat decay (absorption only removes)", () => {
     const proc0 = new FdnReverbProcessor(FS, 8, makeRng(5));
-    const out0 = impulseResponse(proc0, FS * 3, { ...baseParams, decayTime: 2, damping: 0 });
+    const out0 = impulseResponse(proc0, FS * 3, { ...baseParams, decayTimes: flat(2) });
     const procD = new FdnReverbProcessor(FS, 8, makeRng(5));
-    const outD = impulseResponse(procD, FS * 3, { ...baseParams, decayTime: 2, damping: 0.8 });
-    // Damping is a per-pass low-pass with non-increasing gain; it cannot add
-    // energy. Late-window energy with damping ≤ late energy without (Jot 1991).
+    const outD = impulseResponse(procD, FS * 3, { ...baseParams, decayTimes: [2, 2, 2, 1.6, 1.2, 0.8, 0.5, 0.3] });
     expect(energy(outD, FS, FS * 3)).toBeLessThanOrEqual(energy(out0, FS, FS * 3) + 1e-6);
   });
 
@@ -231,7 +238,7 @@ describe("FdnReverbProcessor — FDN reverb core (Schlecht 2019 + Jot 1991 + Fag
 
   it("unit: velvet diffusion stays finite (multiplication-free add structure)", () => {
     const proc = new FdnReverbProcessor(FS, 8, makeRng());
-    const out = impulseResponse(proc, FS, { ...baseParams, decayTime: 1, diffusion: 1 });
+    const out = impulseResponse(proc, FS, { ...baseParams, decayTimes: flat(1), diffusion: 1 });
     for (let i = 0; i < out.length; i++) expect(Number.isFinite(out[i])).toBe(true);
   });
 
@@ -276,7 +283,7 @@ describe("DFM scattering — Delay Feedback Matrix A(z)=H·D_κ(z) (Schlecht 202
     // strictly more early taps. The benefit is in the early window (≤30 ms, the
     // mixing-onset region the paper targets); a lossless scalar matrix fills in
     // later since total energy is conserved either way.
-    const p = { ...baseParams, decayTime: 1.5, diffusion: 0 };
+    const p = { ...baseParams, decayTimes: flat(1.5), diffusion: 0 };
     const scalarOut = impulseResponse(makeScalar(), FS, p);
     const dfmOut = impulseResponse(makeDfm(), FS, p);
     const win = Math.round(0.025 * FS); // first 25 ms — the early mixing region
@@ -288,7 +295,7 @@ describe("DFM scattering — Delay Feedback Matrix A(z)=H·D_κ(z) (Schlecht 202
   it("property: DFM core stays lossless/stable (no energy blow-up, bounded tail)", () => {
     // Scattering must not break paraunitarity: a pure-delay diagonal times a
     // unitary U is still lossless (Schlecht 2020 §III). Tail must stay bounded.
-    const out = impulseResponse(makeDfm(), FS * 5, { ...baseParams, decayTime: 2, diffusion: 0 });
+    const out = impulseResponse(makeDfm(), FS * 5, { ...baseParams, decayTimes: flat(2), diffusion: 0 });
     let peak = 0;
     for (let i = 0; i < out.length; i++) {
       expect(Number.isFinite(out[i])).toBe(true);
@@ -317,12 +324,12 @@ describe("Per-line velvet diffusion — VFDN single (Fagerström 2020 §3, eqs. 
     // DFM; ON adds the per-line velvet on top.
     const dry = impulseResponse(new FdnReverbProcessor(FS, 8, makeRng(9)), FS, {
       ...baseParams,
-      decayTime: 1.5,
+      decayTimes: flat(1.5),
       diffusion: 0,
     });
     const diffused = impulseResponse(new FdnReverbProcessor(FS, 8, makeRng(9)), FS, {
       ...baseParams,
-      decayTime: 1.5,
+      decayTimes: flat(1.5),
       diffusion: 1,
     });
     const win = Math.round(0.1 * FS); // first 0.1 s
@@ -337,7 +344,7 @@ describe("Per-line velvet diffusion — VFDN single (Fagerström 2020 §3, eqs. 
     // input-set effect, NOT the ≈ M² input+output compounding of eq. 12 (not
     // implemented here). The genuine per-line build must reach a higher early density.
     const win = Math.round(0.1 * FS);
-    const p = { ...baseParams, decayTime: 1.5, diffusion: 1 };
+    const p = { ...baseParams, decayTimes: flat(1.5), diffusion: 1 };
 
     // Genuine VFDN single: distinct VNS per line (the RNG advances across lines).
     const perLine = impulseResponse(new FdnReverbProcessor(FS, 8, makeRng(4)), FS, p);
@@ -362,4 +369,161 @@ describe("Per-line velvet diffusion — VFDN single (Fagerström 2020 §3, eqs. 
 
     expect(nonzeroTaps(perLine, 0, win)).toBeGreaterThan(nonzeroTaps(shared, 0, win));
   });
+});
+
+describe("Per-band decay (Schlecht & Habets 2017 per-line absorption)", () => {
+  const RATIO_20 = [4, 3.2, 2.6, 2, 1.4, 0.9, 0.45, 0.2];
+  const RATIO_10 = [2, 1.9, 1.7, 1.5, 1.2, 0.9, 0.5, 0.2];
+
+  it("designs each line's attenuation within 0.5 dB of -60 L/(fs T60) at every band center, up to 20:1", () => {
+    for (const fs of [44_100, 48_000, 96_000]) {
+      for (const decayTimes of [flat(1.5), RATIO_10, RATIO_20, [0.2, 0.3, 0.5, 0.8, 1.2, 2, 3, 4]]) {
+        for (const loop of [624, 1100, 1862, 3700]) {
+          const { level, coefficients } = designLineAbsorption(loop, decayTimes, fs);
+          for (const [band, f] of OCTAVE_BAND_CENTERS.entries()) {
+            const w = (2 * Math.PI * f) / fs;
+            let db = 20 * Math.log10(level);
+            for (let k = 0; k < coefficients.length; k += 5) {
+              db += biquadMagnitudeDb(
+                Array.from(coefficients.subarray(k, k + 5)) as [number, number, number, number, number],
+                w,
+              );
+            }
+            const target = (-60 * loop) / (fs * decayTimes[band]);
+            expect(Math.abs(db - target), `${fs} Hz, loop ${loop}, band ${f}`).toBeLessThan(0.5);
+          }
+        }
+      }
+    }
+  });
+
+  /**
+   * Band-pass around `center` spanning `octaves` (eighth-order Butterworth
+   * high-pass and low-pass at center·2^(∓octaves/2)).
+   */
+  function bandAround(signal: Float32Array, center: number, fs: number, octaves: number): Float64Array {
+    const sections: number[][] = [];
+    for (const q of [0.5098, 0.6013, 0.9, 2.5629]) {
+      for (const [type, f] of [
+        ["highpass", center / 2 ** (octaves / 2)],
+        ["lowpass", Math.min(center * 2 ** (octaves / 2), 0.49 * fs)],
+      ] as const) {
+        const w0 = (2 * Math.PI * f) / fs;
+        const alpha = Math.sin(w0) / (2 * q);
+        const cos = Math.cos(w0);
+        const b =
+          type === "lowpass" ? [(1 - cos) / 2, 1 - cos, (1 - cos) / 2] : [(1 + cos) / 2, -(1 + cos), (1 + cos) / 2];
+        const a0 = 1 + alpha;
+        sections.push([b[0] / a0, b[1] / a0, b[2] / a0, (-2 * cos) / a0, (1 - alpha) / a0]);
+      }
+    }
+    let x = Float64Array.from(signal);
+    for (const [b0, b1, b2, a1, a2] of sections) {
+      const y = new Float64Array(x.length);
+      let z1 = 0;
+      let z2 = 0;
+      for (let i = 0; i < x.length; i++) {
+        const out = b0 * x[i] + z1;
+        z1 = b1 * x[i] - a1 * out + z2;
+        z2 = b2 * x[i] - a2 * out;
+        y[i] = out;
+      }
+      x = y;
+    }
+    return x;
+  }
+
+  /**
+   * T60 from Schroeder backward integration of the summed band energy of
+   * several responses (an ensemble average), line fit between -5 and -25 dB
+   * (T20 extrapolated to 60 dB).
+   */
+  function schroederT60(bands: Float64Array[], fs: number): number {
+    const length = bands[0].length;
+    const edc = new Float64Array(length);
+    let acc = 0;
+    for (let i = length - 1; i >= 0; i--) {
+      for (const band of bands) acc += band[i] * band[i];
+      edc[i] = acc;
+    }
+    let n = 0;
+    let sx = 0;
+    let sy = 0;
+    let sxx = 0;
+    let sxy = 0;
+    for (let i = 0; i < length; i++) {
+      const y = 10 * Math.log10(edc[i] / edc[0]);
+      if (y > -5) continue;
+      if (y < -25) break;
+      const x = i / fs;
+      n++;
+      sx += x;
+      sy += y;
+      sxx += x * x;
+      sxy += x * y;
+    }
+    return -60 / ((n * sxy - sx * sy) / (n * sxx - sx * sx));
+  }
+
+  const PROFILES: [string, number[]][] = [
+    ["falling 10:1", RATIO_10],
+    ["falling 20:1", RATIO_20],
+    ["geometric 20:1", [4, 2.61, 1.71, 1.12, 0.73, 0.48, 0.31, 0.2]],
+    ["rising 20:1", [0.2, 0.31, 0.48, 0.73, 1.12, 1.71, 2.61, 4]],
+    ["room with air absorption", [1.8, 1.7, 1.6, 1.5, 1.4, 1.2, 0.8, 0.35]],
+    ["flat 0.4 s", flat(0.4)],
+  ];
+
+  for (const [name, decayTimes] of PROFILES) {
+    it(`measured T60 per band is within 10% of the request (${name})`, () => {
+      // Four output channels: the bank's cores differ in their line lengths and
+      // velvet sequences, so their modes differ. Summing their band energies is
+      // an ensemble average; a single response at 125 Hz holds only a handful of
+      // modes per third octave, and its fitted T60 scatters by ±15% at short decays.
+      const bank = new FdnReverbBank(FS, (channel) => makeRng(21 + channel));
+      const length = FS * 5;
+      const impulse = new Float32Array(length);
+      impulse[0] = 1;
+      const outputs = Array.from({ length: 4 }, () => new Float32Array(length));
+      bank.process([impulse], outputs, { ...baseParams, decayTimes, diffusion: 0.5 });
+      for (const [band, f] of OCTAVE_BAND_CENTERS.entries()) {
+        // The decay is specified at the band centers, so measure in the narrowest
+        // band (1/6 octave and wider) whose bandwidth-decay product B·T60 reaches 16,
+        // the reliability limit for band-filtered decays (ISO 3382-2). A narrow
+        // band keeps the T60 slope across it small on steep profiles.
+        const octaves =
+          [1 / 6, 1 / 3, 1 / 2, 1].find((o) => f * (2 ** (o / 2) - 2 ** (-o / 2)) * decayTimes[band] >= 16) ?? 1;
+        // Filter the time-reversed responses (Jacobsen 1987) so the band filter's
+        // own ringing lands before the decay instead of lengthening it at short T60.
+        const filtered = outputs.map((ir) => bandAround(ir.slice().reverse(), f, FS, octaves).reverse());
+        const measured = schroederT60(filtered, FS);
+        expect(Math.abs(measured / decayTimes[band] - 1), `${f} Hz: ${measured.toFixed(3)} s`).toBeLessThan(0.1);
+      }
+    }, 30_000);
+  }
+
+  it("output energy at mix 1 is affine in a flat T60 (reverb-send calibration)", () => {
+    // K(T) = Σ y² for a unit impulse, mix 1, diffusion 0.5. Each loop pass loses
+    // a fixed fraction, and the first output has already passed one loop, so
+    // K ≈ k·T − b: proportional to T once T is long against the loop delays.
+    const times = [0.5, 1, 2, 4, 8];
+    const k = times.map((t60) => {
+      const proc = new FdnReverbProcessor(FS, 8, makeRng(1));
+      const ir = impulseResponse(proc, Math.round(FS * (t60 * 2 + 0.3)), {
+        ...baseParams,
+        decayTimes: flat(t60),
+        diffusion: 0.5,
+      });
+      return energy(ir);
+    });
+    const n = times.length;
+    const mx = times.reduce((a, b) => a + b) / n;
+    const my = k.reduce((a, b) => a + b) / n;
+    const slope =
+      times.reduce((a, t, i) => a + (t - mx) * (k[i] - my), 0) / times.reduce((a, t) => a + (t - mx) ** 2, 0);
+    const intercept = my - slope * mx;
+    expect(slope).toBeGreaterThan(0.17);
+    expect(slope).toBeLessThan(0.2);
+    times.forEach((t, i) => expect(Math.abs(k[i] - (slope * t + intercept)) / k[i]).toBeLessThan(0.05));
+  }, 30_000);
 });

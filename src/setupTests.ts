@@ -259,7 +259,38 @@ function createInstrumentedGraphNode(context: AudioContext, type: string, inputs
   return node;
 }
 
+interface AudioParamMock {
+  value: number;
+  setValueAtTime: (value: number) => AudioParamMock;
+  linearRampToValueAtTime: () => AudioParamMock;
+  exponentialRampToValueAtTime: () => AudioParamMock;
+  cancelScheduledValues: () => AudioParamMock;
+}
+
+function createAudioParamMock(): AudioParamMock {
+  const param: AudioParamMock = {
+    value: 0,
+    setValueAtTime: vi.fn((value: number) => {
+      param.value = value;
+      return param;
+    }),
+    linearRampToValueAtTime: vi.fn(() => param),
+    exponentialRampToValueAtTime: vi.fn(() => param),
+    cancelScheduledValues: vi.fn(() => param),
+  };
+  return param;
+}
+
 function instrumentIncompleteNodeFactories(context: AudioContext): void {
+  // The mock's DelayNode cannot connect.
+  Object.defineProperty(context, "createDelay", {
+    configurable: true,
+    value: () =>
+      Object.assign(createInstrumentedGraphNode(context, "DelayNodeMock", 1, 1), {
+        delayTime: createAudioParamMock(),
+      }),
+    writable: true,
+  });
   Object.defineProperty(context, "createChannelSplitter", {
     configurable: true,
     value: (numberOfOutputs = 6) => createInstrumentedGraphNode(context, "ChannelSplitterNodeMock", 1, numberOfOutputs),

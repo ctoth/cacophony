@@ -1,4 +1,5 @@
-import { FdnReverbBank, type FdnReverbParams } from "./fdn-reverb-core";
+import { OCTAVE_BAND_CENTERS, OCTAVE_BAND_COUNT } from "../bandGains";
+import { FdnReverbBank, type FdnReverbParams, fdnDecayParamName } from "./fdn-reverb-core";
 import { registerEffectProcessor } from "./register-effect";
 
 /*
@@ -11,8 +12,8 @@ import { registerEffectProcessor } from "./register-effect";
  * Algorithm: a Feedback Delay Network reverberator with a lossless Delay
  * Feedback Matrix A(z)=H·D_κ(z) — a Hadamard matrix scattered by per-feedback-
  * path pure delays (Schlecht & Habets 2020, "Scattering in Feedback Delay
- * Networks", §IV-A eq. 14) — per-delay-line absorption filters setting T60 (Jot
- * & Chaigne 1991), and a multiplication-free velvet-noise diffuser on EACH delay
+ * Networks", §IV-A eq. 14) — per-delay-line octave-band absorption filters setting
+ * the T60 of each band (Jot & Chaigne 1991; Schlecht & Habets 2017), and a multiplication-free velvet-noise diffuser on EACH delay
  * line, the VFDN "single" configuration (Fagerström, Alary, Schlecht & Välimäki
  * 2020, "Velvet-Noise Feedback Delay Network", §3). See fdn-reverb-core.ts for
  * the full citation and per-equation comments.
@@ -24,14 +25,16 @@ export class FdnReverbWorkletProcessor extends AudioWorkletProcessor {
   // One stateful core per output channel, excited by the mono sum of the input
   // and advanced every block (see FdnReverbBank).
   private bank = new FdnReverbBank(sampleRate);
+  private readonly decayTimes = new Float64Array(OCTAVE_BAND_COUNT);
+  private readonly params: FdnReverbParams = { decayTimes: this.decayTimes, preDelay: 0, diffusion: 0, mix: 0 };
 
   static get parameterDescriptors(): AudioParamDescriptor[] {
-    // Defaults: a moderate, natural room. decayTime in seconds (T60); preDelay
-    // in seconds; damping/diffusion/mix normalized to [0,1].
+    // Defaults: a moderate room. One T60 in seconds per octave band
+    // (decayTime125 … decayTime16000); preDelay in seconds; diffusion/mix
+    // normalized to [0,1].
     return [
-      ["decayTime", 1.5, 0.001, 20, "k-rate"],
+      ...OCTAVE_BAND_CENTERS.map((center) => [fdnDecayParamName(center), 1.5, 0.001, 20, "k-rate"]),
       ["preDelay", 0, 0, 1, "k-rate"],
-      ["damping", 0.3, 0, 1, "k-rate"],
       ["diffusion", 0.5, 0, 1, "k-rate"],
       ["mix", 0.3, 0, 1, "k-rate"],
     ].map(([name, defaultValue, minValue, maxValue, automationRate]) => ({
@@ -54,13 +57,13 @@ export class FdnReverbWorkletProcessor extends AudioWorkletProcessor {
     }
 
     // k-rate params: take the first (constant-over-block) value.
-    const params: FdnReverbParams = {
-      decayTime: parameters.decayTime[0],
-      preDelay: parameters.preDelay[0],
-      damping: parameters.damping[0],
-      diffusion: parameters.diffusion[0],
-      mix: parameters.mix[0],
-    };
+    const params = this.params;
+    for (let b = 0; b < OCTAVE_BAND_COUNT; b++) {
+      this.decayTimes[b] = parameters[fdnDecayParamName(OCTAVE_BAND_CENTERS[b])][0];
+    }
+    params.preDelay = parameters.preDelay[0];
+    params.diffusion = parameters.diffusion[0];
+    params.mix = parameters.mix[0];
 
     this.bank.process(input, output, params);
     return true;

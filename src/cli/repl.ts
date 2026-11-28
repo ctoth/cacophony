@@ -20,7 +20,7 @@ import { createNodeCacophony } from "../node";
 import type { Sound } from "../sound";
 import { cliSinkId } from "./audio-sink";
 import { buildFoaSource, buildGroup, buildSource } from "./commands";
-import { aliasesFor, EFFECT_REGISTRY, parseKvParams } from "./effects-registry";
+import { EFFECT_REGISTRY, parseKvParams } from "./effects-registry";
 import { filteringLogger } from "./logging";
 import { replayToFile } from "./replay";
 import { DEFAULT_FX_BUS, Session } from "./session";
@@ -386,7 +386,7 @@ export async function runRepl(): Promise<void> {
           const { rest, bus: busName } = splitOnBus(args.slice(2));
           // tokens are space-separated k=v; join with commas for parseKvParams.
           const paramStr = rest.join(",");
-          const opts = parseKvParams(def.schema, paramStr, aliasesFor(effect));
+          const opts = parseKvParams(def.schema, paramStr);
           const bus = busFor(busName);
           await bus.addFilter(def.factory(cacophony, opts) as Parameters<typeof bus.addFilter>[0]);
           session.record({ kind: "fx", busName: busName ?? DEFAULT_FX_BUS, effect, params: paramStr });

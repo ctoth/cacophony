@@ -6,6 +6,7 @@
  * delay), phaser, tremolo, autopan, and the advanced paper-backed suite:
  * frequencyShifter, barberpole, harmonizer, spectralFreeze, stereoWidener.
  */
+import { OCTAVE_BAND_CENTERS } from "../bandGains";
 import type { Cacophony } from "../cacophony";
 
 /** Coerced value produced by {@link parseKvParams}. */
@@ -60,13 +61,24 @@ export const EFFECT_REGISTRY: Record<string, EffectDef> = {
     schema: { drive: "num", shape: "str", mix: "num", output: "num" },
   },
   reverb: {
-    // FDN reverb (createFdnReverb / FdnReverbOptions).
-    factory: (c, o) => c.createFdnReverb(o),
+    // FDN reverb (createFdnReverb / FdnReverbOptions). `decay` sets the T60 of
+    // every octave band; `decay125` … `decay16000` set one band (and win over `decay`).
+    factory: (c, { decay, preDelay, diffusion, mix, ...bands }) => {
+      const options: Parameters<Cacophony["createFdnReverb"]>[0] = {};
+      if (preDelay !== undefined) options.preDelay = preDelay as number;
+      if (diffusion !== undefined) options.diffusion = diffusion as number;
+      if (mix !== undefined) options.mix = mix as number;
+      if (decay !== undefined || Object.keys(bands).length > 0) {
+        options.decayTimes = OCTAVE_BAND_CENTERS.map(
+          (center) => (bands[`decay${center}`] ?? decay ?? FDN_DEFAULT_DECAY) as number,
+        );
+      }
+      return c.createFdnReverb(options);
+    },
     schema: {
       decay: "num",
-      decayTime: "num",
+      ...Object.fromEntries(OCTAVE_BAND_CENTERS.map((center) => [`decay${center}`, "num" as const])),
       preDelay: "num",
-      damping: "num",
       diffusion: "num",
       mix: "num",
     },
@@ -93,7 +105,7 @@ export const EFFECT_REGISTRY: Record<string, EffectDef> = {
   dattorro: {
     // Dattorro plate reverb (createReverb / ReverbOptions). NOTE: dattorro's
     // own `decay` key is passed straight through — it is NOT aliased the way the
-    // FDN `reverb` aliases `decay`->`decayTime` (these are distinct effects).
+    // FDN `reverb` expands `decay` over its octave bands (these are distinct effects).
     factory: (c, o) => c.createReverb(o),
     schema: {
       preDelay: "num",
@@ -189,13 +201,8 @@ export const EFFECT_REGISTRY: Record<string, EffectDef> = {
   },
 };
 
-/**
- * The FDN reverb's option field is `decayTime`, but the plan's CLI grammar and
- * the web playground both expose `decay`. Aliases let one schema accept either.
- */
-const PARAM_ALIASES: Record<string, Record<string, string>> = {
-  reverb: { decay: "decayTime" },
-};
+/** The FDN reverb's per-band T60 default (s), used for bands the CLI leaves unset. */
+const FDN_DEFAULT_DECAY = 1.5;
 
 /**
  * Coerce a list of `key=value` tokens against an effect's schema into a typed
@@ -207,13 +214,8 @@ const PARAM_ALIASES: Record<string, Record<string, string>> = {
  *
  * @param schema - the effect's param schema (from {@link EFFECT_REGISTRY}).
  * @param spec - the param string, e.g. `"decay=2.5,mix=0.6"` (may be empty).
- * @param aliases - optional key aliases (e.g. reverb `decay` -> `decayTime`).
  */
-export function parseKvParams(
-  schema: EffectDef["schema"],
-  spec: string,
-  aliases: Record<string, string> = {},
-): Record<string, KvValue> {
+export function parseKvParams(schema: EffectDef["schema"], spec: string): Record<string, KvValue> {
   const out: Record<string, KvValue> = {};
   const trimmed = spec.trim();
   if (trimmed === "") return out;
@@ -225,7 +227,7 @@ export function parseKvParams(
     }
     const rawKey = token.slice(0, eq).trim();
     const rawVal = token.slice(eq + 1).trim();
-    const key = aliases[rawKey] ?? rawKey;
+    const key = rawKey;
 
     const kind = schema[key];
     if (kind === undefined) {
@@ -244,9 +246,4 @@ export function parseKvParams(
     }
   }
   return out;
-}
-
-/** Resolve the alias map for an effect name (empty if none). */
-export function aliasesFor(name: string): Record<string, string> {
-  return PARAM_ALIASES[name] ?? {};
 }
