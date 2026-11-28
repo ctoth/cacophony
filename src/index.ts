@@ -4,6 +4,7 @@
 
 export type { CreateSpriteOptions, SpriteMap, SpriteRegion } from "./audioSprite";
 export { AudioSprite } from "./audioSprite";
+export { OCTAVE_BAND_CENTERS, OCTAVE_BAND_COUNT } from "./bandGains";
 export type { BusConnectionTarget } from "./bus";
 export { Bus } from "./bus";
 export { AudioCache } from "./cache";
@@ -37,6 +38,7 @@ export type {
   ChannelMergerNode,
   ChannelSplitterNode,
   ConvolverNode,
+  DelayNode,
   GainNode,
   MediaElementSourceNode,
   MediaStreamAudioSourceNode,
@@ -143,6 +145,8 @@ export type { PrepareSeekOptions } from "./playback";
 export { Playback } from "./playback";
 export type { TimeStretchOptions } from "./processors/timestretch-core";
 export { timeStretch, timeStretchChannels } from "./processors/timestretch-core";
+export type { ReflectionImage } from "./reflections";
+export { MAX_REFLECTION_DELAY } from "./reflections";
 export type { SendGainOptions } from "./routableSource";
 export type { ScheduledCallbackHandle } from "./scheduler";
 export { Scheduler } from "./scheduler";

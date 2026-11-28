@@ -14,7 +14,9 @@
  * wrappers, ConvolverNode graphs) can return synchronously.
  */
 
+import { OCTAVE_BAND_CENTERS, OCTAVE_BAND_COUNT } from "./bandGains";
 import type { AudioBuffer, AudioNode, AudioParam, AudioWorkletNode, BaseContext, BiquadFilterNode } from "./context";
+import { fdnDecayParamName } from "./processors/fdn-reverb-core";
 import type { WorkletModule } from "./worklets";
 import { WORKLETS } from "./worklets";
 
@@ -423,12 +425,16 @@ export class DynamicsEffect extends WorkletEffect<DynamicsOptions> {
  * adds early echo density at no multiply cost (Fagerström et al. 2020).
  */
 export interface FdnReverbOptions {
-  /** Reverberation time T60 in seconds (−60 dB decay). Default 1.5. Range 0.001..20. */
-  decayTime?: number;
+  /**
+   * Reverberation time T60 in seconds (−60 dB decay) for each octave band of
+   * OCTAVE_BAND_CENTERS (125 Hz … 16 kHz): exactly eight values in 0.001..20.
+   * Default 1.5 s in every band. Each delay line's absorption filter is
+   * designed so the band decays at its own rate (Schlecht & Habets 2017); the
+   * reverberant energy of each band follows its T60, with no tonal correction.
+   */
+  decayTimes?: readonly number[];
   /** Pre-delay before the wet path in seconds. Default 0. Range 0..1. */
   preDelay?: number;
-  /** High-frequency damping (0..1); higher shortens the HF tail. Default 0.3. */
-  damping?: number;
   /** Velvet-noise diffusion amount (0..1); 0 bypasses. Default 0.5. */
   diffusion?: number;
   /** Wet/dry mix (0..1); 0 = dry, 1 = wet. Default 0.3. */
@@ -445,8 +451,31 @@ export interface FdnReverbOptions {
  * cross-context contract (builds against the bus's context, not the host's own).
  */
 export class FdnReverbEffect extends WorkletEffect<FdnReverbOptions> {
+  /**
+   * @throws {RangeError} If `decayTimes` is not exactly eight finite values in 0.001..20 seconds.
+   */
   constructor(host: WorkletEffectHost, options: FdnReverbOptions = {}) {
+    if (options.decayTimes !== undefined) {
+      const { decayTimes } = options;
+      if (
+        !Array.isArray(decayTimes) ||
+        decayTimes.length !== OCTAVE_BAND_COUNT ||
+        !decayTimes.every((t) => typeof t === "number" && Number.isFinite(t) && t >= 0.001 && t <= 20)
+      ) {
+        throw new RangeError(`FDN reverb decayTimes must be ${OCTAVE_BAND_COUNT} finite values in 0.001..20 seconds`);
+      }
+    }
     super(host, WORKLETS.fdnReverb, options, STEREO_TAIL_NODE_OPTIONS);
+  }
+
+  /** Spread `decayTimes` over the worklet's per-band AudioParams (decayTime125 … decayTime16000). */
+  protected override toParameterData(options: FdnReverbOptions): Record<string, number> {
+    const { decayTimes, ...rest } = options;
+    const data: Record<string, number> = { ...rest };
+    decayTimes?.forEach((t, band) => {
+      data[fdnDecayParamName(OCTAVE_BAND_CENTERS[band])] = t;
+    });
+    return data;
   }
 }
 

@@ -12,7 +12,7 @@ import { decodeAudioFile } from "../node";
 import type { Playback } from "../playback";
 import type { Sound } from "../sound";
 import type { Synth } from "../synth";
-import { aliasesFor, EFFECT_REGISTRY, parseKvParams } from "./effects-registry";
+import { EFFECT_REGISTRY, parseKvParams } from "./effects-registry";
 
 /** Waveforms accepted by the `synth:<freq>[:<wave>]` source grammar. */
 const SYNTH_WAVES = ["sine", "sawtooth", "square", "triangle"] as const;
@@ -189,7 +189,7 @@ export async function buildFxBus(caco: Cacophony, fxSpecs: readonly FxSpec[]): P
       const known = Object.keys(EFFECT_REGISTRY).join(", ");
       throw new Error(`Unknown effect "${spec.name}" (known: ${known})`);
     }
-    const opts = parseKvParams(def.schema, spec.params, aliasesFor(spec.name));
+    const opts = parseKvParams(def.schema, spec.params);
     const node = await bus.addFilter(def.factory(caco, opts) as Parameters<typeof bus.addFilter>[0]);
     nodes.push(node);
   }

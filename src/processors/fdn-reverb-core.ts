@@ -63,37 +63,55 @@
  * ∈ {+1,−1} (eq. 6). Jittered locations avoid comb coloration (Fagerström 2020
  * §2.3). The per-line diffusion is parameterized by `diffusion` (0 = bypass).
  *
- * ── Decay (Jot 1991, per-line absorption filters) ──
- * Each delay line i carries a per-sample gain g_i = 10^{-3 m_i / (T60·fs)} so
- * that after T60 seconds a signal circulating that line has decayed by 60 dB
- * (Jot 1991: gain per delay = 10^{-3 m_i / (T60 fs)} ⇒ −60 dB over T60).
- * High-frequency damping is a one-pole low-pass per line that shortens the HF
- * T60 relative to the broadband T60 (Jot 1991 frequency-dependent absorption).
+ * ── Decay per octave band (Jot 1991; Schlecht & Habets 2017) ──
+ * The reverberation time is given per octave band (125 Hz … 16 kHz). Each delay
+ * line i carries an absorption filter whose magnitude at band center ω is
+ *   |h_i(ω)| = 10^{-3 L_i / (fs · T60(ω))}  (dB: −60 L_i / (fs · T60(ω))),
+ * the per-sample attenuation δ(ω) = −60 / (fs · T60(ω)) dB of S. J. Schlecht and
+ * E. A. P. Habets, "Accurate reverberation time control in feedback delay
+ * networks", Proc. DAFx 2017, applied over the line's loop delay L_i. Here
+ * L_i = m_i + κ_i: a signal leaving line i also passes its DFM feedback delay
+ * κ_i before re-entering a line, so every loop is attenuated for its full
+ * length and the decay is the same along every path. The filter is the octave
+ * cascade of ../bandGains (a broadband gain, a low shelf, six peaking filters, a
+ * high shelf; Välimäki & Liski 2017 interaction-corrected design), solved once
+ * per change of the decay times, never per sample. No tonal-correction filter
+ * follows: as in a real room, the reverberant energy at each band stays
+ * proportional to that band's T60.
  *
  * This file holds ONLY pure numeric math (plain numbers and Float32Array). It
  * has NO AudioWorklet / global dependencies so it can be unit-tested directly;
  * the worklet shell in fdn-reverb.ts delegates to it.
  */
 
+import { BAND_SECTIONS, designBandGains, OCTAVE_BAND_COUNT, sectionCoefficients } from "../bandGains";
+
 /** Parameters consumed per processing block. */
 export interface FdnReverbParams {
-  /** Reverberation time T60 (s) — −60 dB decay time. */
-  decayTime: number;
+  /** Reverberation time T60 (s) per octave band of OCTAVE_BAND_CENTERS (8 values). */
+  decayTimes: ArrayLike<number>;
   /** Pre-delay before the wet path (s). */
   preDelay: number;
-  /** High-frequency damping in [0,1]; 0 = none, 1 = maximal HF absorption. */
-  damping: number;
   /** Velvet-noise diffusion amount in [0,1]; 0 = bypass. */
   diffusion: number;
   /** Wet/dry mix in [0,1]; 0 = fully dry, 1 = fully wet. */
   mix: number;
 }
 
-/** Speed of sound is irrelevant here; this is the −60 dB constant 10^(-3). */
-const DECAY_DB_CONSTANT = 3; // 60 dB / 20 = 3 → 10^{-3 m/(T60 fs)} is −60 dB over T60·fs samples
+/** AudioParam name carrying the T60 of the octave band centered at `center` Hz. */
+export function fdnDecayParamName(center: number): string {
+  return `decayTime${center}`;
+}
 
-/** Smallest T60 we will honor, to keep the per-line gain finite and < 1. */
-const MIN_DECAY_TIME = 1e-3;
+/** Smallest and largest T60 (s) honored per band. */
+export const MIN_DECAY_TIME = 1e-3;
+export const MAX_DECAY_TIME = 20;
+
+/**
+ * A band attenuated this much more than the least-attenuated band in one loop
+ * is designed at this depth: 60 dB per loop already silences it in one pass.
+ */
+const LINE_FLOOR_BELOW_LEVEL_DB = 60;
 
 /**
  * Default delay-line lengths in samples (N = 8), mutually coprime / spread to
@@ -258,16 +276,21 @@ class VelvetFilter {
 }
 
 /**
- * A single delay line with an integrated one-pole HF-damping absorption filter
- * (Jot 1991). Reads tail, applies broadband decay gain g and an HF low-pass,
- * then accepts the feedback-mixed input write. Backed by a power-of-two ring
- * buffer for cheap bitmask wrapping (mirrors dattorro-reverb.ts).
+ * A single delay line with an integrated octave-band absorption filter (Jot
+ * 1991; Schlecht & Habets 2017): a broadband gain and a cascade of biquad
+ * sections in transposed direct form II, designed by {@link designLineAbsorption}.
+ * Backed by a power-of-two ring buffer for cheap bitmask wrapping (mirrors
+ * dattorro-reverb.ts).
  */
-class DampedDelayLine {
+class AbsorbingDelayLine {
   private readonly buffer: Float32Array;
   private readonly mask: number;
   private writeIndex = 0;
-  private lpState = 0; // one-pole low-pass memory (Jot HF absorption)
+  /** Section coefficients, 5 per active section: b0, b1, b2, a1, a2 (a0 = 1). */
+  private coefficients = new Float64Array(0);
+  /** Transposed-DF-II state, 2 per active section. */
+  private state = new Float64Array(0);
+  private level = 1;
   readonly length: number;
 
   constructor(lengthSamples: number) {
@@ -282,15 +305,25 @@ class DampedDelayLine {
     return this.buffer[(this.writeIndex - this.length) & this.mask];
   }
 
-  /**
-   * Apply broadband decay gain `g` and HF damping coefficient `damp` to a
-   * tail sample. y[n] = g·((1−damp)·tail + damp·lpState); lpState tracks the
-   * smoothed (low-frequency) component, so larger `damp` removes more HF energy
-   * each pass ⇒ shorter HF T60 (Jot 1991 frequency-dependent absorption).
-   */
-  absorb(tail: number, g: number, damp: number): number {
-    this.lpState = (1 - damp) * tail + damp * this.lpState;
-    return g * this.lpState;
+  /** Install a new absorption design; filter state carries over where the section count is unchanged. */
+  setAbsorption(level: number, coefficients: Float64Array): void {
+    this.level = level;
+    if (coefficients.length !== this.coefficients.length) this.state = new Float64Array((coefficients.length / 5) * 2);
+    this.coefficients = coefficients;
+  }
+
+  /** Apply the absorption filter to one tail sample. */
+  absorb(tail: number): number {
+    let x = tail * this.level;
+    const c = this.coefficients;
+    const z = this.state;
+    for (let k = 0, j = 0; k < c.length; k += 5, j += 2) {
+      const y = c[k] * x + z[j];
+      z[j] = c[k + 1] * x - c[k + 3] * y + z[j + 1];
+      z[j + 1] = c[k + 2] * x - c[k + 4] * y;
+      x = y;
+    }
+    return x;
   }
 
   /** Write the feedback-mixed input and advance the write head one sample. */
@@ -302,8 +335,35 @@ class DampedDelayLine {
   reset(): void {
     this.buffer.fill(0);
     this.writeIndex = 0;
-    this.lpState = 0;
+    this.state.fill(0);
   }
+}
+
+/**
+ * Design one line's absorption: target attenuation −60 L/(fs·T60(f)) dB at each
+ * band center for a loop of `loopSamples` samples (Schlecht & Habets 2017).
+ * Returns the broadband level and the coefficients of the non-flat sections.
+ */
+export function designLineAbsorption(
+  loopSamples: number,
+  decayTimes: ArrayLike<number>,
+  sampleRate: number,
+): { level: number; coefficients: Float64Array } {
+  const target = new Float64Array(OCTAVE_BAND_COUNT);
+  let top = Number.NEGATIVE_INFINITY;
+  for (let b = 0; b < OCTAVE_BAND_COUNT; b++) {
+    const t60 = Math.min(MAX_DECAY_TIME, Math.max(MIN_DECAY_TIME, decayTimes[b]));
+    target[b] = (-60 * loopSamples) / (sampleRate * t60);
+    top = Math.max(top, target[b]);
+  }
+  const design = designBandGains(target, sampleRate, top - LINE_FLOOR_BELOW_LEVEL_DB);
+  const sections: number[] = [];
+  for (let k = 0; k < OCTAVE_BAND_COUNT; k++) {
+    const gain = design.sectionGainsDb[k];
+    if (gain === 0) continue;
+    sections.push(...sectionCoefficients(BAND_SECTIONS[k], gain, sampleRate));
+  }
+  return { level: 10 ** (design.levelDb / 20), coefficients: Float64Array.from(sections) };
 }
 
 /**
@@ -343,7 +403,7 @@ class PureDelay {
 /**
  * Feedback Delay Network reverberator core.
  *
- * N parallel {@link DampedDelayLine}s mixed by a lossless Delay Feedback Matrix
+ * N parallel {@link AbsorbingDelayLine}s mixed by a lossless Delay Feedback Matrix
  * A(z) = H·D_κ(z) (Schlecht 2020 eq. 14: Hadamard U scattered by per-path pure
  * delays D_κ), with per-line absorption filters setting T60 (Jot 1991) and a
  * per-delay-line velvet-noise diffuser (Fagerström 2020 VFDN "single"). Pure:
@@ -352,14 +412,15 @@ class PureDelay {
 export class FdnReverbProcessor {
   private readonly sampleRate: number;
   private readonly n: number;
-  private readonly lines: DampedDelayLine[];
+  private readonly lines: AbsorbingDelayLine[];
   private readonly matrix: Float32Array; // row-major N×N, orthonormal (U)
   private readonly fbDelays: PureDelay[]; // D_κ(z): per-path pure delays (DFM)
   private readonly velvets: VelvetFilter[]; // per-line VNS (Fagerström VFDN single)
   private readonly feedback: Float32Array; // scratch: matrix·delayed-tail
   private readonly scattered: Float32Array; // scratch: D_κ(z)·tail
   private readonly tail: Float32Array; // scratch: per-line tail reads
-  private readonly lineGains: Float32Array; // scratch: per-line decay gains
+  /** Decay times the line filters were last designed for. */
+  private readonly designedDecayTimes = new Float64Array(OCTAVE_BAND_COUNT).fill(Number.NaN);
 
   // Pre-delay ring buffer (Schlecht 2020 §II input path).
   private preDelayBuffer: Float32Array;
@@ -392,7 +453,7 @@ export class FdnReverbProcessor {
 
     const baseDelays = delaysOverride ?? DEFAULT_DELAYS_AT_48K.slice(0, n);
     const scale = delaysOverride ? 1 : sampleRate / 48000;
-    this.lines = baseDelays.slice(0, n).map((d) => new DampedDelayLine(Math.max(1, Math.round(d * scale))));
+    this.lines = baseDelays.slice(0, n).map((d) => new AbsorbingDelayLine(Math.max(1, Math.round(d * scale))));
 
     this.matrix = buildHadamardMatrix(n); // scalar unitary U of A(z)=U·D_κ(z)
 
@@ -406,7 +467,6 @@ export class FdnReverbProcessor {
     this.feedback = new Float32Array(n);
     this.scattered = new Float32Array(n);
     this.tail = new Float32Array(n);
-    this.lineGains = new Float32Array(n);
 
     // Pre-delay: up to 1 second.
     const preLen = Math.max(1, sampleRate);
@@ -445,12 +505,24 @@ export class FdnReverbProcessor {
   }
 
   /**
-   * Per-line broadband decay gain g_i = 10^{-3 m_i/(T60 fs)} (Jot 1991): the
-   * gain that yields −60 dB after T60 seconds for a signal circulating line i.
+   * Redesign every line's absorption filter when the decay times change
+   * (once per parameter change, never per sample).
    */
-  private lineGain(lineLength: number, decayTime: number): number {
-    const t60 = Math.max(MIN_DECAY_TIME, decayTime);
-    return 10 ** ((-DECAY_DB_CONSTANT * lineLength) / (t60 * this.sampleRate));
+  private updateAbsorption(decayTimes: ArrayLike<number>): void {
+    if (decayTimes.length !== OCTAVE_BAND_COUNT) {
+      throw new RangeError(`FDN decay times need exactly ${OCTAVE_BAND_COUNT} values, got ${decayTimes.length}`);
+    }
+    let changed = false;
+    for (let b = 0; b < OCTAVE_BAND_COUNT; b++) {
+      if (decayTimes[b] !== this.designedDecayTimes[b]) changed = true;
+    }
+    if (!changed) return;
+    for (let b = 0; b < OCTAVE_BAND_COUNT; b++) this.designedDecayTimes[b] = decayTimes[b];
+    for (let i = 0; i < this.n; i++) {
+      const loop = this.lines[i].length + this.fbDelays[i].delay;
+      const { level, coefficients } = designLineAbsorption(loop, decayTimes, this.sampleRate);
+      this.lines[i].setAbsorption(level, coefficients);
+    }
   }
 
   /**
@@ -460,7 +532,7 @@ export class FdnReverbProcessor {
    *
    * Per sample (Fagerström 2020 eqs. 1-2; Schlecht 2020 §II, eq. 14):
    *   1. read pre-delayed dry sample → s
-   *   2. tail_i  = absorb(read_i, g_i, damp)           (Jot decay + HF damping)
+   *   2. tail_i  = h_i * read_i                        (per-band absorption filter)
    *   3. wet     = (1/√N) Σ_i tail_i                    (output gain c)
    *   4. scat_i  = z^{-κ_i}·tail_i                       (DFM delays D_κ, Schlecht)
    *   5. fb      = H · scat                              (lossless Hadamard mix U)
@@ -470,20 +542,14 @@ export class FdnReverbProcessor {
    */
   process(input: Float32Array, output: Float32Array, params: FdnReverbParams): void {
     const len = Math.min(input.length, output.length);
-    const damp = clamp01(params.damping);
     const diffusion = clamp01(params.diffusion);
     const mix = clamp01(params.mix);
-    const decayTime = params.decayTime;
     const preDelaySamples = Math.min(
       this.preDelayBuffer.length - 1,
       Math.max(0, Math.round(params.preDelay * this.sampleRate)),
     );
 
-    // Precompute per-line decay gains once per block (k-rate decay).
-    for (let i = 0; i < this.n; i++) {
-      this.lineGains[i] = this.lineGain(this.lines[i].length, decayTime);
-    }
-    const lineGains = this.lineGains;
+    this.updateAbsorption(params.decayTimes);
 
     const outGain = 1 / Math.sqrt(this.n); // output gain c (energy-normalized sum)
     const inGain = 1 / Math.sqrt(this.n); // input gain b (spread equally)
@@ -500,10 +566,10 @@ export class FdnReverbProcessor {
       const preDelayed = this.preDelayBuffer[readIdx];
       this.preDelayWrite = (this.preDelayWrite + 1) % preLen;
 
-      // Read + absorb each delay-line tail (Jot 1991 decay/damping).
+      // Read + absorb each delay-line tail (per-band decay, Schlecht & Habets 2017).
       let wet = 0;
       for (let i = 0; i < this.n; i++) {
-        const t = this.lines[i].absorb(this.lines[i].read(), lineGains[i], damp);
+        const t = this.lines[i].absorb(this.lines[i].read());
         this.tail[i] = t;
         wet += t;
       }
@@ -566,7 +632,12 @@ export class FdnReverbBank {
   private readonly cores: FdnReverbProcessor[] = [];
   private excitation = new Float32Array(0);
   private wet = new Float32Array(0);
-  private readonly wetParams: FdnReverbParams = { decayTime: 0, preDelay: 0, damping: 0, diffusion: 0, mix: 1 };
+  private readonly wetParams: FdnReverbParams = {
+    decayTimes: new Float64Array(OCTAVE_BAND_COUNT),
+    preDelay: 0,
+    diffusion: 0,
+    mix: 1,
+  };
 
   /**
    * @param sampleRate fs in Hz.
@@ -616,9 +687,8 @@ export class FdnReverbBank {
     const mix = clamp01(params.mix);
     // Reused across blocks: no allocation on the audio thread in the steady state.
     const wetParams = this.wetParams;
-    wetParams.decayTime = params.decayTime;
+    wetParams.decayTimes = params.decayTimes;
     wetParams.preDelay = params.preDelay;
-    wetParams.damping = params.damping;
     wetParams.diffusion = params.diffusion;
     // Dry keeps its own channel; a mono input (or a mono output) uses the sum.
     const dryPerChannel = output.length > 1 && input.length > 1;

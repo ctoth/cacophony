@@ -26,7 +26,7 @@ function correlation(a: Float32Array, b: Float32Array): number {
   return ab / Math.sqrt(energy(a) * energy(b));
 }
 
-const wetParams: FdnReverbParams = { decayTime: 1, preDelay: 0, damping: 0, diffusion: 0.5, mix: 1 };
+const wetParams: FdnReverbParams = { decayTimes: new Array(8).fill(1), preDelay: 0, diffusion: 0.5, mix: 1 };
 
 function energy(buf: Float32Array): number {
   let e = 0;

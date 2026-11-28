@@ -32,7 +32,7 @@ describe("Cacophony FDN reverb factory (createFdnReverb)", () => {
 
   it("FdnReverbEffect.build constructs the 'fdn-reverb' worklet node", async () => {
     const workletSpy = vi.spyOn(cacophony, "createWorkletNode");
-    const effect = cacophony.createFdnReverb({ decayTime: 2, mix: 0.4 });
+    const effect = cacophony.createFdnReverb({ decayTimes: new Array(8).fill(2), mix: 0.4 });
     const node = await effect.build(cacophony.context);
     expect(node).toBeDefined();
     // Pin routing through createWorkletNode("fdn-reverb", ...).
@@ -43,11 +43,24 @@ describe("Cacophony FDN reverb factory (createFdnReverb)", () => {
 
   it("createFdnReverb passes options as parameterData and forwards the build context", async () => {
     const createNodeSpy = vi.spyOn(cacophony, "buildWorkletEffect").mockResolvedValue({} as never);
-    const effect = cacophony.createFdnReverb({ decayTime: 3, preDelay: 0.02, damping: 0.5, diffusion: 0.7, mix: 0.5 });
+    const decayTimes = [3, 2.8, 2.6, 2.4, 2, 1.6, 1, 0.5];
+    const effect = cacophony.createFdnReverb({ decayTimes, preDelay: 0.02, diffusion: 0.7, mix: 0.5 });
     await effect.build(cacophony.context);
     expect(createNodeSpy).toHaveBeenCalledWith(
       WORKLETS.fdnReverb,
-      { decayTime: 3, preDelay: 0.02, damping: 0.5, diffusion: 0.7, mix: 0.5 },
+      {
+        decayTime125: 3,
+        decayTime250: 2.8,
+        decayTime500: 2.6,
+        decayTime1000: 2.4,
+        decayTime2000: 2,
+        decayTime4000: 1.6,
+        decayTime8000: 1,
+        decayTime16000: 0.5,
+        preDelay: 0.02,
+        diffusion: 0.7,
+        mix: 0.5,
+      },
       cacophony.context,
       // A fixed stereo layout keeps the tail rendering once the input goes away (#255).
       {
@@ -60,6 +73,13 @@ describe("Cacophony FDN reverb factory (createFdnReverb)", () => {
       },
     );
     createNodeSpy.mockRestore();
+  });
+
+  it("rejects decay times that are not eight values within 0.001..20 s", () => {
+    expect(() => cacophony.createFdnReverb({ decayTimes: [1, 1, 1] })).toThrow(RangeError);
+    expect(() => cacophony.createFdnReverb({ decayTimes: [1, 1, 1, 1, 1, 1, 1, 21] })).toThrow(RangeError);
+    expect(() => cacophony.createFdnReverb({ decayTimes: [1, 1, 1, 1, 1, 1, 1, 0] })).toThrow(RangeError);
+    expect(() => cacophony.createFdnReverb({ decayTimes: [1, 1, 1, 1, 1, 1, 1, Number.NaN] })).toThrow(RangeError);
   });
 
   it("fdn-reverb load is idempotent — second build does not re-add the module", async () => {
@@ -83,7 +103,7 @@ describe("FDN reverb effect Bus integration", () => {
 
   it("an FDN reverb effect can be added to a bus's filter chain", async () => {
     const bus = cacophony.createBus("fdn-bus");
-    await bus.addFilter(cacophony.createFdnReverb({ decayTime: 2 }));
+    await bus.addFilter(cacophony.createFdnReverb({ decayTimes: new Array(8).fill(2) }));
     expect(bus.filters.length).toBe(1);
     bus.destroy();
   });
@@ -96,7 +116,7 @@ describe("FDN reverb effect Bus integration", () => {
     // before the add so we capture the rebuild edge.
     const inputConnectSpy = vi.spyOn(bus.input, "connect");
 
-    const effect = cacophony.createFdnReverb({ decayTime: 1.2, mix: 0.4 });
+    const effect = cacophony.createFdnReverb({ decayTimes: new Array(8).fill(1.2), mix: 0.4 });
     await bus.addFilter(effect);
 
     expect(bus.filters.length).toBe(1);

@@ -17,7 +17,7 @@ import { createOfflineNodeCacophony } from "../node";
 import type { Sound } from "../sound";
 import type { Synth } from "../synth";
 import { applyPitchAfterPlay, buildSource } from "./commands";
-import { aliasesFor, EFFECT_REGISTRY, parseKvParams } from "./effects-registry";
+import { EFFECT_REGISTRY, parseKvParams } from "./effects-registry";
 import type { OfflineCacophonyFactory } from "./render";
 import { bufferStats, type RenderStats } from "./render";
 import type { LoggedCommand } from "./session";
@@ -107,7 +107,7 @@ export async function replayToBuffer(
           skipped.push(`fx add ${cmd.effect} (unknown effect)`);
           break;
         }
-        const opts = parseKvParams(def.schema, cmd.params, aliasesFor(cmd.effect));
+        const opts = parseKvParams(def.schema, cmd.params);
         const bus = busFor(cmd.busName);
         await bus.addFilter(def.factory(cacophony, opts) as Parameters<typeof bus.addFilter>[0]);
         break;

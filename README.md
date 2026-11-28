@@ -81,36 +81,63 @@ async function audioDemo() {
 audioDemo();
 ```
 
-## Per-playback occlusion
+## Per-playback band gains
 
-Apply obstruction to an individual `Playback` using a normalized amount:
+Shape an individual `Playback` with one linear gain per octave band, for example
+air absorption over the path or transmission through an obstacle:
 
 ```typescript
+import { OCTAVE_BAND_CENTERS } from 'cacophony'; // [125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+
 const [voice] = sound.play({ panType: 'HRTF', position: [5, 0, 0] });
-voice.setOcclusion(0.7);      // Smooth transition over 50 ms by default.
-voice.setOcclusion(0, 100);   // Restore the clear path over 100 ms.
-console.log(voice.occlusion); // Last requested amount, independent of transition progress.
+voice.setBandGains([1, 1, 1, 0.94, 0.89, 0.71, 0.3, 0.015]); // Glides over 50 ms by default.
+voice.setBandGains(new Array(8).fill(0.056), 100);           // -25 dB in every band over 100 ms.
+console.log(voice.bandGains); // Last requested gains, independent of transition progress.
 ```
 
-The caller computes the amount and owns geometry, materials, and policy.
-Cacophony renders it with a dedicated low-pass and attenuation stage after user
-effects and before the panner. Finite amounts clamp to `[0, 1]`; non-finite
-amounts throw `RangeError`. The optional transition duration is in milliseconds:
-`0` applies immediately; negative or non-finite durations throw `RangeError`.
+The caller computes the gains and owns geometry, materials, and policy.
+`gains` holds exactly eight finite values in `[0, 1]`, one per band of
+`OCTAVE_BAND_CENTERS`; anything else throws `RangeError`, as does a negative or
+non-finite duration (milliseconds, `0` applies immediately).
 
-At `0`, the low-pass opens to the context's Nyquist frequency and attenuation
-returns to unity, restoring the unobstructed response. At `1`, the low-pass
-cutoff is 800 Hz (limited to Nyquist on lower-rate contexts) and attenuation is
--18 dB. Intermediate amounts map logarithmically to cutoff and linearly in
-decibels to attenuation. The filter has a Butterworth response without a resonant
-peak. Changes use linear AudioParam ramps, cancelling and re-anchoring any prior
-occlusion transition at its current value.
+Cacophony renders the gains after user effects and before the panner with a
+broadband gain carrying the common level and a cascade of a low shelf, six
+peaking filters and a high shelf. The section gains are solved on every call so
+the response at each band center is within 1 dB of the target wherever the
+target is above -30 dB (an interaction-corrected cascade graphic equalizer after
+Välimäki and Liski, 2017); bands at or below -30 dB render at or below -30 dB.
+Below 125 Hz and above 16 kHz the response follows the end shelves instead of
+returning to unity. Changes use linear AudioParam ramps, re-anchored at their
+current values when interrupted.
 
-Occlusion leaves ordinary volume and fades independent. Each voice starts clear;
-updates affect only that voice. Pause/resume and panner changes retain its
-occlusion, and `Playback.clone()` copies the requested amount into independent
-nodes. One lazily allocated filter/gain pair is reused even after resetting to
-`0`, then disconnected on cleanup. Updating a cleaned-up playback throws.
+Band gains leave ordinary volume and fades independent. Each voice starts with
+all gains at 1; the stage is allocated on the first call with any other gain,
+reused after a return to all ones (which is transparent), kept through
+pause/resume and panner changes, copied into independent nodes by
+`Playback.clone()`, and disconnected on cleanup.
+
+## Per-playback early reflections
+
+Add mirrored copies of a voice, each heard from its own position after its own
+delay, with its own gain and band gains:
+
+```typescript
+voice.setReflections([
+  { position: [5, 0, -6], delay: 0.012, gain: 0.4, bandGains: [0.95, 0.93, 0.9, 0.88, 0.85, 0.8, 0.7, 0.5] },
+  { position: [-3, 0, 2], delay: 0.018, gain: 0.3, bandGains: [0.9, 0.9, 0.85, 0.8, 0.75, 0.7, 0.6, 0.5] },
+]);
+voice.setReflections([]); // Remove them.
+```
+
+Each image taps the voice after its effects and before its band stage and
+panner, then passes a delay (0 to `MAX_REFLECTION_DELAY`, 1 s), the same band
+cascade as `setBandGains` with `gain` as an extra broadband factor, and its own
+`PannerNode`, and joins the voice's output, so volume and fades apply. The image
+panner applies no distance attenuation; `gain` carries it. Positions use the same
+frame as the listener and the voice. Image panners take the voice's panning
+model when it is HRTF-panned and equal-power panning otherwise. An update with
+the same image count ramps delays, positions and gains in place; a different
+count rebuilds the images. Each image costs a delay, eight biquads and a panner.
 
 ## Mobile Autoplay Handling
 
@@ -462,7 +489,12 @@ sound.playbackRate = 0.5;   // Half speed (lower pitch)
 // Apply to individual playback
 const [playback] = sound.play();
 playback.playbackRate = 1.25;
+playback.setPlaybackRate(1.5, 200); // Glide to 1.5 over 200 ms (decoded buffers).
 ```
+
+`setPlaybackRate(rate, durationMs)` ramps a decoded buffer's rate linearly;
+`currentTime`, pause and looping integrate the rate through the ramp, so the
+reported position stays exact. HTML media sources take the new rate at once.
 
 ### Looping
 

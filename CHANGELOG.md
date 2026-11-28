@@ -17,6 +17,20 @@ someone upgrading, not as a commit message. `npm version` stamps the release; se
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-11-28
+
+### ⚠ Breaking
+- `Playback.setOcclusion(amount, duration)` and `Playback.occlusion` are removed, together with their fixed curve (a low-pass closing to 800 Hz with up to -18 dB). Use `Playback.setBandGains(gains, durationMs)`, which takes one linear gain per octave band and has no attenuation floor; `Playback.bandGains` reports the last request. A flat obstruction of the old maximum level is `setBandGains(new Array(8).fill(10 ** (-18 / 20)))`.
+- `createFdnReverb` takes `decayTimes`, eight reverberation times in seconds (0.001 to 20), one per octave band of `OCTAVE_BAND_CENTERS`, instead of `decayTime` and `damping`. A former `{ decayTime: 2 }` is `{ decayTimes: new Array(8).fill(2) }`; shorten the high bands for the darker tail `damping` used to give. Values outside the range or of the wrong length throw `RangeError`. The worklet's `decayTime` and `damping` AudioParams are replaced by `decayTime125` … `decayTime16000`.
+- The CLI `reverb` effect takes `decay` (every band) and `decay125` … `decay16000` (one band) instead of `decayTime` and `damping`.
+
+### Added
+- `OCTAVE_BAND_CENTERS` (125 Hz to 16 kHz) and `OCTAVE_BAND_COUNT`, the band set used by every band-gain and band-decay API.
+- `Playback.setBandGains(gains, durationMs = 50)` renders per-band attenuation for one voice, such as air absorption or a wall, within 1 dB at each band center above -30 dB, gliding without zipper noise.
+- `createFdnReverb({ decayTimes })` decays each octave band at its own rate: every delay line's absorption filter is designed so each band loses 60 dB over its own reverberation time (Schlecht and Habets, 2017). Measured decay times are within 10% of the request for profiles spanning 20:1 across the bands.
+- `Playback.setPlaybackRate(rate, durationMs = 0)` glides a decoded buffer's rate linearly while `currentTime` stays exact. The `playbackRate` setter is the immediate form.
+- `Playback.setReflections(images, durationMs = 50)` adds early reflections: delayed, filtered copies of a voice, each panned from its own position. `MAX_REFLECTION_DELAY` (1 s) bounds the delay, and the `ReflectionImage` type describes one image.
+
 ## [0.37.0] - 2026-10-18
 
 ### Added
@@ -1451,7 +1465,8 @@ _0.1.0–0.1.2 were published to npm but not tagged; this block covers everythin
 - Sounds loaded from URLs are cached with the browser Cache API (`CacheManager`), and concurrent loads of the same URL are de-duplicated.
 - `Playback.fadeIn()` and `Playback.fadeOut()` with `'linear'` or `'exponential'` fades.
 
-[Unreleased]: https://github.com/ctoth/cacophony/compare/v0.37.0...HEAD
+[Unreleased]: https://github.com/ctoth/cacophony/compare/v0.38.0...HEAD
+[0.38.0]: https://github.com/ctoth/cacophony/compare/v0.37.0...v0.38.0
 [0.37.0]: https://github.com/ctoth/cacophony/compare/v0.36.0...v0.37.0
 [0.36.0]: https://github.com/ctoth/cacophony/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/ctoth/cacophony/compare/v0.34.0...v0.35.0

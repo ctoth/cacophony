@@ -2,13 +2,19 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>Cacophony occlusion rendering</title>
+    <title>Cacophony band-gain rendering</title>
   </head>
   <body>
     <script type="module">
-      import { Cacophony } from "/src/cacophony.ts";
+      import { Cacophony, OCTAVE_BAND_CENTERS } from "/src/index.ts";
 
-      window.runInterruptedOcclusionRenderCheck = async () => {
+      const offline = (context, length, sampleRate) =>
+        Cacophony.createOffline({ context, length, numberOfChannels: 1, sampleRate }, undefined, {
+          autoUnlock: false,
+          quiet: true,
+        });
+
+      window.runInterruptedBandGlideCheck = async () => {
         if (typeof OfflineAudioContext === "undefined") return { supported: false };
         const sampleRate = 48_000;
         const length = sampleRate / 2;
@@ -16,34 +22,33 @@
         if (typeof context.suspend !== "function" || typeof context.resume !== "function") {
           return { supported: true, render: null };
         }
-        const audio = Cacophony.createOffline(
-          { context, length, numberOfChannels: 1, sampleRate },
-          undefined,
-          { autoUnlock: false, quiet: true },
-        );
+        const audio = offline(context, length, sampleRate);
         const buffer = context.createBuffer(1, length, sampleRate);
         buffer.getChannelData(0).fill(0.25);
         const sound = await audio.createSound(buffer, "buffer", "stereo");
         const [voice] = sound.preplay();
-        voice.setOcclusion(1, 200);
+        const door = 10 ** (-25 / 20);
+        // A flat target is carried by the broadband level, so DC shows the glide exactly.
+        voice.setBandGains(new Array(8).fill(door), 200);
         voice.play();
         const suspended = context.suspend(0.1);
         const rendering = context.startRendering();
         await suspended;
         const frame = Math.round(context.currentTime * sampleRate);
-        const expectedGain = 1 + (10 ** (-18 / 20) - 1) * (context.currentTime / 0.2);
-        voice.setOcclusion(0, 100);
+        const expectedGain = 1 + (door - 1) * (context.currentTime / 0.2);
+        voice.setBandGains(new Array(8).fill(1), 100);
         await context.resume();
         const samples = (await rendering).getChannelData(0);
         const dryLevel = samples[sampleRate * 0.4];
         sound.cleanup();
-        // DC isolates the gain envelope after the low-pass startup transient.
+        let maximumStep = 0;
+        for (let i = 1; i < sampleRate * 0.3; i++) maximumStep = Math.max(maximumStep, Math.abs(samples[i] - samples[i - 1]));
         return {
           supported: true,
           render: {
             dryLevel,
             expectedGain,
-            maximumStep: Math.abs(samples[frame] - samples[frame - 1]),
+            maximumStep,
             interruptionGain: samples[frame] / dryLevel,
             midpointGain: samples[frame + 2400] / dryLevel,
             tailMaximumError: Math.max(...samples.slice(sampleRate * 0.3).map((value) => Math.abs(value - dryLevel))),
@@ -51,49 +56,31 @@
         };
       };
 
-      window.runOcclusionRenderCheck = async () => {
+      window.runBandGainRenderCheck = async (targetDb) => {
         if (typeof OfflineAudioContext === "undefined") return { supported: false };
         const sampleRate = 48_000;
         const length = 12_000;
-        const render = async (frequency, amount, reset = false) => {
+        const render = async (frequency, gains) => {
           const context = new OfflineAudioContext(1, length, sampleRate);
-          const audio = Cacophony.createOffline(
-            { context, length, numberOfChannels: 1, sampleRate },
-            undefined,
-            { autoUnlock: false, quiet: true },
-          );
+          const audio = offline(context, length, sampleRate);
           const buffer = context.createBuffer(1, length, sampleRate);
           const input = buffer.getChannelData(0);
-          for (let i = 0; i < length; i++) input[i] = 0.25 * Math.sin(2 * Math.PI * frequency * i / sampleRate);
+          for (let i = 0; i < length; i++) input[i] = 0.25 * Math.sin((2 * Math.PI * frequency * i) / sampleRate);
           const sound = await audio.createSound(buffer, "buffer", "stereo");
           const [voice] = sound.preplay();
-          if (amount !== undefined) voice.setOcclusion(amount, 0);
-          if (reset) voice.setOcclusion(0, 0);
+          if (gains) voice.setBandGains(gains, 0);
           voice.play();
           const samples = (await context.startRendering()).getChannelData(0).slice(4_800);
           sound.cleanup();
           return samples;
         };
         const rms = (samples) => Math.sqrt(samples.reduce((sum, value) => sum + value * value, 0) / samples.length);
-        const lowDry = await render(100);
-        const lowOccluded = await render(100, 1);
-        const highDry = await render(8_000);
-        const highOccluded = await render(8_000, 1);
-        const cutoffDry = await render(800);
-        const cutoffOccluded = await render(800, 1);
-        const resetErrors = [];
-        for (const frequency of [200, 4_000, 21_600]) {
-          const dry = await render(frequency);
-          const reset = await render(frequency, 1, true);
-          resetErrors.push(Math.max(...reset.map((value, i) => Math.abs(value - dry[i]))));
+        const gains = targetDb.map((db) => 10 ** (db / 20));
+        const measuredDb = [];
+        for (const frequency of OCTAVE_BAND_CENTERS) {
+          measuredDb.push(20 * Math.log10(rms(await render(frequency, gains)) / rms(await render(frequency))));
         }
-        return {
-          supported: true,
-          lowDb: 20 * Math.log10(rms(lowOccluded) / rms(lowDry)),
-          cutoffDb: 20 * Math.log10(rms(cutoffOccluded) / rms(cutoffDry)),
-          highRatio: rms(highOccluded) / rms(highDry),
-          resetErrors,
-        };
+        return { supported: true, measuredDb };
       };
     </script>
   </body>

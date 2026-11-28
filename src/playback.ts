@@ -18,6 +18,8 @@
  * spatial characteristics when using 3D audio.
  */
 
+import { BandGainStage } from "./bandGainStage";
+import { OCTAVE_BAND_COUNT, validateBandGains } from "./bandGains";
 import { BasePlayback } from "./basePlayback";
 import type { BaseSound, FadeType, LoopCount, PanType, PlayOptions } from "./cacophony";
 import type {
@@ -30,9 +32,9 @@ import type {
   GainNode,
   SourceNode,
 } from "./context";
-import { Occlusion } from "./occlusion";
 import type { PanCloneOverrides } from "./pannerMixin";
 import { applyPlayOptions, validatePlayOptions, validateSpatialOptions } from "./playOptions";
+import { type ReflectionImage, Reflections, validateReflectionImages } from "./reflections";
 import type { Sound } from "./sound";
 import { validateSpatialSmoothingTau } from "./spatialAutomation";
 import { WORKLETS } from "./worklets";
@@ -80,7 +82,17 @@ export class Playback extends BasePlayback implements BaseSound {
    * not-yet-built playback is honoured once {@link setPitchShift} builds the node.
    */
   private _pitchFactor: number = 1;
-  private _occlusion?: Occlusion;
+  private _bandStage?: BandGainStage;
+  private _bandGains: readonly number[] = UNITY_BAND_GAINS;
+  private _reflections?: Reflections;
+  /**
+   * Active linear playback-rate ramp on the render clock (seconds). Before
+   * `start` the rate is `from`, after `end` it is `to`. The source position is
+   * the integral of this piecewise-linear rate from `_startTime`.
+   */
+  private _rateRamp: { start: number; end: number; from: number; to: number } = { start: 0, end: 0, from: 1, to: 1 };
+  /** The source playbackRate param that holds scheduled ramp events, if any. */
+  private _rateParamRamped?: AudioParam;
   /**
    * Creates an instance of the Playback class.
    * @throws {Error} Throws an error if an invalid pan type is provided.
@@ -117,41 +129,105 @@ export class Playback extends BasePlayback implements BaseSound {
     }
   }
 
-  /** The last requested normalized occlusion amount, initially 0 (clear direct path). */
-  get occlusion(): number {
-    return this._occlusion?.amount ?? 0;
+  /** The last requested linear octave-band gains (see OCTAVE_BAND_CENTERS), initially all 1. */
+  get bandGains(): readonly number[] {
+    return this._bandGains;
   }
 
   /**
-   * Renders obstruction for this voice independently of volume, fades, and positioning.
-   * The caller owns geometry, materials, and policy; Cacophony only renders the amount.
-   * Finite amounts clamp to [0, 1]; non-finite amounts throw RangeError.
-   * A dedicated pre-panner low-pass opens to Nyquist at 0 and closes logarithmically
-   * to 800 Hz at 1, with attenuation from 0 to -18 dB. Resetting to 0 is transparent.
-   * Nodes are allocated on the first nonzero amount and reused, including after reset.
-   * @param amount - 0 for a clear path, 1 for maximum obstruction.
-   * @param duration - Linear transition duration in milliseconds, default 50; 0 applies immediately.
-   * @throws {RangeError} For a non-finite amount or a negative/non-finite duration.
+   * Renders per-band attenuation for this voice (for example air absorption over
+   * the path, or transmission through an obstacle) independently of volume,
+   * fades, and positioning. The caller owns geometry, materials, and policy.
+   *
+   * `gains` holds one linear gain in [0, 1] per octave band of
+   * OCTAVE_BAND_CENTERS (125 Hz to 16 kHz). A broadband gain carries the common
+   * level and a cascade of a low shelf, six peaking filters and a high shelf
+   * shapes the rest, designed per call so the response at every band center is
+   * within 1 dB of the target wherever the target is above -30 dB; bands at or
+   * below -30 dB render at or below -30 dB. Below 125 Hz and above 16 kHz the
+   * response follows the end shelves rather than returning to unity. Bands
+   * whose filter frequency is at or above 0.45 times the sample rate are left
+   * flat (the 16 kHz band below a 17.8 kHz sample rate, for example).
+   *
+   * The stage sits after user effects and before the panner. Nodes are
+   * allocated on the first call with any gain other than 1 and reused,
+   * including after a return to all ones, which is transparent.
+   * @param gains - Eight linear band gains in [0, 1].
+   * @param durationMs - Linear transition duration in milliseconds, default 50; 0 applies immediately.
+   * @throws {RangeError} For a wrong length, a gain outside [0, 1], or a negative/non-finite duration.
    * @throws {Error} If this playback has been cleaned up.
    */
-  setOcclusion(amount: number, duration = 50): void {
+  setBandGains(gains: readonly number[], durationMs = 50): void {
     this.assertNotCleanedUp();
-    if (!Number.isFinite(amount)) throw new RangeError("Occlusion amount must be finite");
-    if (!Number.isFinite(duration) || duration < 0) {
-      throw new RangeError("Occlusion duration must be finite and non-negative");
-    }
-    const normalized = Math.max(0, Math.min(1, amount));
-    if (!this._occlusion) {
-      if (normalized === 0) return;
-      this._occlusion = new Occlusion(this.context, this.panner!);
+    const validated = validateBandGains(gains, "setBandGains");
+    validateDuration(durationMs, "Band-gain");
+    if (!this._bandStage) {
+      if (validated.every((gain) => gain === 1)) {
+        this._bandGains = validated;
+        return;
+      }
+      this._bandStage = new BandGainStage(this.context);
       this.setEffectChainEndpoints(this.source!, this.panner!);
     }
-    this._occlusion.setAmount(normalized, duration);
+    this._bandStage.setGains(validated, durationMs);
+    this._bandGains = validated;
+  }
+
+  /** The last requested early-reflection images, initially none. */
+  get reflections(): ReadonlyArray<ReflectionImage> {
+    return this._reflections?.images ?? [];
+  }
+
+  /**
+   * Adds early reflections: mirrored copies of this voice heard from other
+   * positions. Each image taps the voice after its effect chain and before its
+   * band stage and panner, then passes a delay, a band cascade (the same design
+   * as {@link setBandGains}, with `gain` as an extra broadband factor) and its
+   * own panner, and joins the voice's output, so volume and fades apply to it.
+   * The image panner only pans: it applies no distance attenuation (the caller's
+   * `gain` carries it). Image panners use the voice panner's panning model when
+   * the voice is HRTF-panned and equal-power panning otherwise, chosen when the
+   * stage is built.
+   *
+   * An update with the same image count ramps delays, positions and gains in
+   * place over `durationMs`; a different count rebuilds the images at their new
+   * values immediately; an empty array removes the stage.
+   * @param images - Image positions (listener frame), delays in seconds after the direct signal (0..1), linear gains and eight band gains each.
+   * @param durationMs - Linear transition duration in milliseconds, default 50; 0 applies immediately.
+   * @throws {RangeError} For invalid image fields or a negative/non-finite duration.
+   * @throws {Error} If this playback has been cleaned up or the context cannot create delay nodes.
+   */
+  setReflections(images: ReadonlyArray<ReflectionImage>, durationMs = 50): void {
+    this.assertNotCleanedUp();
+    const validated = validateReflectionImages(images);
+    validateDuration(durationMs, "Reflection");
+    if (validated.length === 0) {
+      if (!this._reflections) return;
+      const reflections = this._reflections;
+      this._reflections = undefined;
+      this.setEffectChainEndpoints(this.source!, this.panner!);
+      reflections.destroy();
+      return;
+    }
+    if (!this._reflections) {
+      const panningModel = this.panType === "HRTF" ? this.threeDOptions.panningModel : "equalpower";
+      this._reflections = new Reflections(this.context, this.gainNode!, panningModel);
+      this.setEffectChainEndpoints(this.source!, this.panner!);
+    }
+    this._reflections.setImages(validated, durationMs);
   }
 
   protected override setEffectChainEndpoints(input: AudioNode, output: AudioNode): void {
-    this._occlusion?.setOutput(output);
-    super.setEffectChainEndpoints(this._mediaPreparationGate ?? input, this._occlusion?.input ?? output);
+    let chainOutput = output;
+    if (this._bandStage) {
+      this._bandStage.setOutput(output);
+      chainOutput = this._bandStage.input;
+    }
+    if (this._reflections) {
+      this._reflections.setDirect(chainOutput);
+      chainOutput = this._reflections.input;
+    }
+    super.setEffectChainEndpoints(this._mediaPreparationGate ?? input, chainOutput);
   }
 
   /**
@@ -261,30 +337,89 @@ export class Playback extends BasePlayback implements BaseSound {
   }
 
   /**
-   * Sets the playback rate of the audio.
-   * @throws {Error} Throws an error if the sound has been cleaned up or if the source type is unsupported.
+   * Sets the playback rate immediately; equivalent to `setPlaybackRate(rate, 0)`.
+   * @throws {Error} If the rate is not greater than 0.
    */
-
   set playbackRate(rate: number) {
-    if (rate <= 0) {
+    this.setPlaybackRate(rate, 0);
+  }
+
+  /**
+   * Changes the playback rate, ramping a decoded-buffer source's rate linearly
+   * from its current value over `durationMs`. Media-element sources cannot ramp
+   * and take the rate at once. The source position stays exact through a ramp:
+   * {@link currentTime}, pause and loop bookkeeping integrate the rate over time.
+   * {@link playbackRate} reports the requested (target) rate.
+   * @param rate - Target rate, greater than 0.
+   * @param durationMs - Linear ramp duration in milliseconds, default 0 (immediate).
+   * @throws {Error} If the rate is not greater than 0.
+   * @throws {RangeError} For a negative or non-finite duration.
+   */
+  setPlaybackRate(rate: number, durationMs = 0): void {
+    if (!(rate > 0) || !Number.isFinite(rate)) {
       throw new Error("Playback rate must be greater than 0");
     }
-    if (this._state === "playing") {
-      const elapsed = Math.max(0, (this.context.currentTime - this._startTime) * this._playbackRate);
-      this._offset = this.regionRelativeOffset(this._offset + elapsed);
-      if (this.context.currentTime >= this._startTime) {
-        this._startTime = this.context.currentTime;
+    validateDuration(durationMs, "Playback-rate");
+    const now = this.context.currentTime;
+    const isMedia = !!this.source && "mediaElement" in this.source;
+    if (this._state === "playing" && !isMedia) {
+      // Commit the position reached so far, then integrate from now.
+      this._offset = this.regionRelativeOffset(this._offset + this.elapsedSourceTime(now));
+      if (now >= this._startTime) {
+        this._startTime = now;
       }
     }
+    const duration = isMedia ? 0 : durationMs / 1000;
+    this._rateRamp = { start: now, end: now + duration, from: duration > 0 ? this.rateAt(now) : rate, to: rate };
     this._playbackRate = rate;
-    if (!this.source) {
-      return;
+    this.applyRateToSource();
+  }
+
+  /** Rate on the render clock at time `t` under the current ramp. */
+  private rateAt(t: number): number {
+    const { start, end, from, to } = this._rateRamp;
+    if (t >= end) return to;
+    if (t <= start) return from;
+    return from + ((to - from) * (t - start)) / (end - start);
+  }
+
+  /** Source seconds advanced from `_startTime` to render time `t`: the integral of the rate. */
+  private elapsedSourceTime(t: number): number {
+    const begin = this._startTime;
+    if (t <= begin) return 0;
+    const { start, end } = this._rateRamp;
+    // The rate is linear between consecutive points, so each piece is a trapezoid.
+    const points = [begin, Math.min(Math.max(start, begin), t), Math.min(Math.max(end, begin), t), t];
+    let elapsed = 0;
+    for (let i = 0; i < points.length - 1; i++) {
+      const a = points[i];
+      const b = points[i + 1];
+      if (b > a) elapsed += ((this.rateAt(a) + this.rateAt(b)) / 2) * (b - a);
     }
+    return elapsed;
+  }
+
+  /** Apply the current rate (and any remaining ramp) to the live source. */
+  private applyRateToSource(): void {
+    if (!this.source) return;
     if ("playbackRate" in this.source) {
-      this.source.playbackRate.value = rate;
+      const param = this.source.playbackRate;
+      const now = this.context.currentTime;
+      const { end, to } = this._rateRamp;
+      if (end > now) {
+        param.cancelScheduledValues(now);
+        param.setValueAtTime(this.rateAt(now), now);
+        param.linearRampToValueAtTime(to, end);
+        this._rateParamRamped = param;
+      } else {
+        // Only a param this playback ramped carries events that must be cleared.
+        if (this._rateParamRamped === param) param.cancelScheduledValues(now);
+        this._rateParamRamped = undefined;
+        param.value = to;
+      }
     }
     if ("mediaElement" in this.source && this.source.mediaElement) {
-      this.source.mediaElement.playbackRate = rate;
+      this.source.mediaElement.playbackRate = this._playbackRate;
     }
   }
 
@@ -519,7 +654,7 @@ export class Playback extends BasePlayback implements BaseSound {
       // Resume from the element's real position, never an elapsed-time guess.
       this._offset = this.source.mediaElement.currentTime;
     } else {
-      const elapsed = Math.max(0, (this.context.currentTime - this._startTime) * this._playbackRate);
+      const elapsed = this.elapsedSourceTime(this.context.currentTime);
       this._offset = this.regionRelativeOffset(this._offset + elapsed);
       if ("stop" in this.source) {
         // Buffer sources cannot be restarted; play() creates a new one.
@@ -781,7 +916,7 @@ export class Playback extends BasePlayback implements BaseSound {
   get currentTime(): number {
     if (this._state === "playing") {
       if (this.source && "mediaElement" in this.source) return this.source.mediaElement.currentTime;
-      const elapsed = Math.max(0, (this.context.currentTime - this._startTime) * this._playbackRate);
+      const elapsed = this.elapsedSourceTime(this.context.currentTime);
       const time = this._offset + elapsed;
       return this.regionRelativeOffset(time);
     } else {
@@ -815,7 +950,7 @@ export class Playback extends BasePlayback implements BaseSound {
       this.source.buffer = this.buffer;
       this.setEffectChainEndpoints(this.source, this.panner);
       this.setupSourceNode(this.source);
-      this.playbackRate = this._playbackRate;
+      this.applyRateToSource();
       this.configureBufferLoopSource();
     } catch (error) {
       this.emitAsync("error", {
@@ -886,8 +1021,10 @@ export class Playback extends BasePlayback implements BaseSound {
     super.cleanup();
     this._mediaPreparationGate?.disconnect();
     this._mediaPreparationGate = undefined;
-    this._occlusion?.destroy();
-    this._occlusion = undefined;
+    this._bandStage?.destroy();
+    this._bandStage = undefined;
+    this._reflections?.destroy();
+    this._reflections = undefined;
   }
 
   private assertNotCleanedUp(): void {
@@ -930,7 +1067,7 @@ export class Playback extends BasePlayback implements BaseSound {
         "stop" in this.source
       ) {
         const restartAt = Math.max(this._startTime, this.context.currentTime);
-        const elapsed = Math.max(0, (this.context.currentTime - this._startTime) * this._playbackRate);
+        const elapsed = this.elapsedSourceTime(this.context.currentTime);
         this._offset = this.regionRelativeOffset(
           this.regionRelativeOffset(this._offset + elapsed, previousLoopCount),
           nextLoopCount,
@@ -950,7 +1087,7 @@ export class Playback extends BasePlayback implements BaseSound {
       if (changesInfiniteMode && this._state === "playing" && "buffer" in this.source) {
         // Whole-buffer mode changes keep their native source and its deadline.
         // Commit the cursor under the old mode before changing how it folds.
-        const elapsed = Math.max(0, (this.context.currentTime - this._startTime) * this._playbackRate);
+        const elapsed = this.elapsedSourceTime(this.context.currentTime);
         this._offset = this.regionRelativeOffset(this._offset + elapsed, previousLoopCount);
         this._startTime = Math.max(this._startTime, this.context.currentTime);
       }
@@ -1210,7 +1347,8 @@ export class Playback extends BasePlayback implements BaseSound {
     clone.volume = this.volume;
     clone.playbackRate = this._playbackRate;
     clone._offset = this._clipRegion && this._state === "playing" ? this.currentTime : this._offset;
-    clone.setOcclusion(this.occlusion, 0);
+    clone.setBandGains(this._bandGains, 0);
+    if (this._reflections) clone.setReflections(this._reflections.images, 0);
     if (this._fadeInConfig) {
       clone._fadeInConfig = { ...this._fadeInConfig };
     }
@@ -1246,5 +1384,13 @@ export class Playback extends BasePlayback implements BaseSound {
 
     this.origin.playbacks.push(clone);
     return clone;
+  }
+}
+
+const UNITY_BAND_GAINS: readonly number[] = Object.freeze(new Array<number>(OCTAVE_BAND_COUNT).fill(1));
+
+function validateDuration(durationMs: number, label: string): void {
+  if (!Number.isFinite(durationMs) || durationMs < 0) {
+    throw new RangeError(`${label} duration must be finite and non-negative`);
   }
 }
