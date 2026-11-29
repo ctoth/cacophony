@@ -83,7 +83,10 @@ delay, with its own gain and band gains:</p>
 <p>Each image taps the voice after its effects and before its band stage and
 panner, then passes a delay (0 to <code>MAX_REFLECTION_DELAY</code>, 1 s), the same band
 cascade as <code>setBandGains</code> with <code>gain</code> as an extra broadband factor, and its own
-<code>PannerNode</code>, and joins the voice's output, so volume and fades apply. The image
+<code>PannerNode</code>, and joins the voice's output, so volume and fades apply. Aux sends
+(<code>routeTo(bus, gain)</code>) carry the direct path only: the images are heard dry and
+never feed a reverb bus, so a room reverb is driven by the direct sound, as a
+real room's reverberant field is driven by the source. The image
 panner applies no distance attenuation; <code>gain</code> carries it. Positions use the same
 frame as the listener and the voice. Image panners take the voice's panning
 model when it is HRTF-panned and equal-power panning otherwise. An update with
@@ -520,8 +523,9 @@ for the low-level pattern). New code should use a Bus and <code>routeTo</code>.<
 
 <h3 id="architecture-notes" class="tsd-anchor-link">Architecture Notes<a href="#architecture-notes" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul>
-<li><strong>Internal chain</strong>: <code>source → panner → [filters] → gainNode</code></li>
-<li><strong>outputNode</strong> exposes the final <code>gainNode</code> in this chain</li>
+<li><strong>Internal chain</strong>: <code>source → [filters/effects] → gainNode (volume, fades) → [band stage] → panner → direct tap → output</code>; early-reflection images branch after <code>gainNode</code> and join <code>output</code></li>
+<li><strong>outputNode</strong> exposes <code>output</code>, the full voice (direct sound and images)</li>
+<li>Aux sends (<code>routeTo(bus, gain)</code>) tap the direct path after volume, fades, band stage and panner, without the images</li>
 <li>Default routing: <code>outputNode → globalGainNode → destination</code></li>
 <li>Calling <code>disconnect()</code> breaks the default routing, allowing full manual control</li>
 </ul>
