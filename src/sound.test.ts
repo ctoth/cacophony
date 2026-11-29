@@ -27,7 +27,7 @@ describe("Sound playback and state management", () => {
     expect(playbacks1[0].isPlaying).toBe(true);
     expectPath(
       playbacks1[0].source!,
-      [playbacks1[0].gainNode!, playbacks1[0].panner!, playbacks1[0]._sendTap, playbacks1[0].outputNode],
+      [playbacks1[0].gainNode!, playbacks1[0].panner!, playbacks1[0]._directOutput, playbacks1[0].outputNode],
       cacophony.master.input,
     );
     expectReachable(playbacks1[0].source!, cacophony.master.output);

@@ -99,7 +99,7 @@ describe("phase-vocoder resurrection: pitch-shift wires the dead worklet into th
     expect(inspectPlayback(playback)._effectChain.nodes).toContain(fakeNode);
     expectPath(
       playback.source!,
-      [fakeNode, playback.gainNode!, playback.panner!, playback._sendTap],
+      [fakeNode, playback.gainNode!, playback.panner!, playback._directOutput],
       playback.outputNode,
     );
   });
@@ -139,7 +139,7 @@ describe("phase-vocoder resurrection: pitch-shift wires the dead worklet into th
     expect(inspectPlayback(playback)._effectChain.nodes).toContain(fakeNode);
     expectPath(
       playback.source!,
-      [filter, fakeNode, playback.gainNode!, playback.panner!, playback._sendTap],
+      [filter, fakeNode, playback.gainNode!, playback.panner!, playback._directOutput],
       playback.outputNode,
     );
     expect(fakeNode.connect).toHaveBeenCalledTimes(pitchConnectCount);
@@ -169,7 +169,7 @@ describe("phase-vocoder resurrection: pitch-shift wires the dead worklet into th
     expect(fakeNode.disconnect).toHaveBeenCalled();
     expect(inspectPlayback(playback)._effectChain.nodes).not.toContain(fakeNode);
     expect(playback.pitchShift).toBe(1);
-    expectPath(playback.source!, [playback.gainNode!, playback.panner!, playback._sendTap], playback.outputNode);
+    expectPath(playback.source!, [playback.gainNode!, playback.panner!, playback._directOutput], playback.outputNode);
   });
 
   it("Sound.setPitchShift rejects invalid factors (0/NaN/negative) WITHOUT storing them", async () => {

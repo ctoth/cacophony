@@ -29,10 +29,12 @@ import type {
   AudioWorkletNode,
   BaseContext,
   BiquadFilterNode,
+  DelayNode,
   GainNode,
+  PannerNode,
   SourceNode,
 } from "./context";
-import type { PanCloneOverrides } from "./pannerMixin";
+import type { HrtfPannerOptions, PanCloneOverrides, ThreeDOptions } from "./pannerMixin";
 import { applyPlayOptions, validatePlayOptions, validateSpatialOptions } from "./playOptions";
 import { type ReflectionImage, Reflections, validateReflectionImages } from "./reflections";
 import type { Sound } from "./sound";
@@ -93,6 +95,20 @@ export class Playback extends BasePlayback implements BaseSound {
    * Aux sends tap here. It outlives panner replacement and reflection changes.
    */
   private _directTap?: GainNode;
+  /** Unity node aux sends connect from (`_sendTap`); fed by `wireSendFeed`. */
+  private _sendNode?: GainNode;
+  /** Whether anything has asked for the send tap; the feed is built only then. */
+  private _sendFeedActive = false;
+  /** The node that currently feeds the panner: the direct path before panning. */
+  private _pannerFeed?: AudioNode;
+  /** The node currently connected into the send feed (the panner feed or the direct tap). */
+  private _sendSource?: AudioNode;
+  /**
+   * Room feed of an HRTF-panned voice: the direct path before the panner,
+   * delayed by the panner's latency and shaped by the diffuse-field HRTF
+   * energy ({@link HRTF_DIFFUSE_FIELD_BAND_GAINS}).
+   */
+  private _hrtfFeed?: { delay: DelayNode; bands: BandGainStage };
   /** Unity sum of the direct path and the reflection images: {@link outputNode}. */
   private _output?: GainNode;
   /**
@@ -126,6 +142,7 @@ export class Playback extends BasePlayback implements BaseSound {
     this._output = this.context.createGain();
     this._directTap = this.context.createGain();
     this._directTap.connect(this._output);
+    this._sendNode = this.context.createGain();
     this.setEffectChainEndpoints(this.source, this.panner!);
     this.panner!.connect(this._directTap);
   }
@@ -134,12 +151,98 @@ export class Playback extends BasePlayback implements BaseSound {
     return this._directTap!;
   }
 
-  /** @internal Aux sends carry the direct path only; reflection images are heard dry. */
+  /**
+   * @internal Aux sends carry the direct path only; reflection images are heard dry.
+   * An HRTF-panned voice sends its direct path from before the panner, so the
+   * send does not depend on the source's direction (`wireSendFeed`).
+   */
   override get _sendTap(): AudioNode {
-    if (!this._directTap) {
+    if (!this._sendNode) {
       throw new Error("Cannot access the send tap of a playback that has been cleaned up");
     }
+    if (!this._sendFeedActive) {
+      this._sendFeedActive = true;
+      this.wireSendFeed();
+    }
+    return this._sendNode;
+  }
+
+  /**
+   * @internal The direct path after the panner (no reflection images): what
+   * the voice's own direct sound sounds like, and the send source of a voice
+   * that is not HRTF-panned.
+   */
+  get _directOutput(): AudioNode {
+    if (!this._directTap) {
+      throw new Error("Cannot access the direct output of a playback that has been cleaned up");
+    }
     return this._directTap;
+  }
+
+  override get threeDOptions(): ThreeDOptions {
+    return super.threeDOptions;
+  }
+
+  override set threeDOptions(options: ThreeDOptions | Partial<HrtfPannerOptions>) {
+    super.threeDOptions = options;
+    this.wireSendFeed();
+  }
+
+  /**
+   * Feeds `_sendTap`. A PannerNode with the HRTF panning model sends
+   * the signal that enters it (after effects, volume, fades and band gains),
+   * delayed by the panner's latency so the room sound keeps its time relative
+   * to the panned direct sound, and shaped per octave band by the mean HRTF
+   * energy per ear over all directions. A room's reverberant level follows the
+   * power the source radiates, not where the listener's head points; feeding
+   * the HRTF output instead made a source to the side 3 dB quieter in the room
+   * than the same source in front. Every other panner (stereo, or a PannerNode
+   * with equal-power panning) sends its panned direct path as before.
+   */
+  private wireSendFeed(): void {
+    const sendNode = this._sendNode;
+    const panner = this.panner;
+    if (!this._sendFeedActive || !sendNode || !panner || !this._directTap) return;
+    const hrtf = this.panType === "HRTF" && (panner as PannerNode).panningModel === "HRTF";
+    const source = hrtf ? this._pannerFeed : this._directTap;
+    if (hrtf && !this._hrtfFeed) {
+      if (!this.context.createDelay) throw new Error("HRTF room sends require an audio context with createDelay()");
+      const delay = this.context.createDelay(1);
+      delay.delayTime.value = hrtfPannerLatency(this.context.sampleRate);
+      const bands = new BandGainStage(this.context, sendNode);
+      bands.setGains(HRTF_DIFFUSE_FIELD_BAND_GAINS, 0);
+      delay.connect(bands.input);
+      this._hrtfFeed = { delay, bands };
+    } else if (!hrtf && this._hrtfFeed) {
+      this.destroyHrtfFeed();
+    }
+    if (source === this._sendSource) return;
+    this.disconnectSendSource();
+    if (!source) return;
+    source.connect(hrtf ? this._hrtfFeed!.delay : sendNode);
+    this._sendSource = source;
+  }
+
+  private disconnectSendSource(): void {
+    const previous = this._sendSource;
+    if (!previous) return;
+    const target = previous === this._directTap ? this._sendNode : this._hrtfFeed?.delay;
+    if (target) {
+      try {
+        previous.disconnect(target);
+      } catch {
+        // The edge is already gone when the feed it led to was destroyed.
+      }
+    }
+    this._sendSource = undefined;
+  }
+
+  private destroyHrtfFeed(): void {
+    if (!this._hrtfFeed) return;
+    this.disconnectSendSource();
+    this._hrtfFeed.delay.disconnect();
+    this._hrtfFeed.bands.destroy();
+    this._hrtfFeed = undefined;
   }
 
   private setupSourceNode(source: SourceNode) {
@@ -252,21 +355,27 @@ export class Playback extends BasePlayback implements BaseSound {
    */
   protected override setEffectChainEndpoints(input: AudioNode, output: AudioNode): void {
     let next = output;
+    const volume = this.gainNode!;
+    // The node whose output enters the panner: the direct path before panning.
+    let pannerFeed: AudioNode = volume;
     if (this._bandStage) {
       this._bandStage.setOutput(output);
       next = this._bandStage.input;
+      pannerFeed = this._bandStage.tail;
     }
     if (this._reflections) {
       this._reflections.setDirect(next);
+      if (!this._bandStage) pannerFeed = this._reflections.input;
       next = this._reflections.input;
     }
-    const volume = this.gainNode!;
     if (this._volumeTarget !== next) {
       if (this._volumeTarget) volume.disconnect(this._volumeTarget);
       volume.connect(next);
       this._volumeTarget = next;
     }
+    this._pannerFeed = pannerFeed;
     super.setEffectChainEndpoints(this._mediaPreparationGate ?? input, volume);
+    this.wireSendFeed();
   }
 
   /**
@@ -1065,8 +1174,13 @@ export class Playback extends BasePlayback implements BaseSound {
     this._reflections?.destroy();
     this._reflections = undefined;
     this._volumeTarget = undefined;
+    this.destroyHrtfFeed();
     this._directTap?.disconnect();
     this._directTap = undefined;
+    this._sendNode?.disconnect();
+    this._sendNode = undefined;
+    this._sendSource = undefined;
+    this._pannerFeed = undefined;
     this._output?.disconnect();
     this._output = undefined;
   }
@@ -1433,6 +1547,34 @@ export class Playback extends BasePlayback implements BaseSound {
 }
 
 const UNITY_BAND_GAINS: readonly number[] = Object.freeze(new Array<number>(OCTAVE_BAND_COUNT).fill(1));
+
+/**
+ * Linear gain per octave band (OCTAVE_BAND_CENTERS) of an HRTF-panned voice's
+ * room send: the square root of the mean energy per ear of Chromium's HRTF
+ * panner over 256 near-uniform directions (a unit impulse at 1 m, 48 kHz, each
+ * band an order-4 Butterworth octave, relative to a flat source). This is
+ * what an ear hears of a diffuse field, so the reverb-to-direct ratio at the
+ * ear, averaged over source directions, is the room's own ratio. Measured in
+ * Chromium at 48 kHz. Chromium's HRTF gain rises with the context rate: at
+ * 44.1 kHz its panned direct sound in front is about 0.8 dB quieter than at
+ * 48 kHz while this send is not, so the reverb-to-direct ratio is about 0.8 dB
+ * higher there.
+ */
+export const HRTF_DIFFUSE_FIELD_BAND_GAINS: readonly number[] = Object.freeze(
+  [1.5881, 1.6078, 1.0494, 0.549, 0.424, 0.3686, 0.2915, 0.09754].map(Math.sqrt),
+);
+
+/**
+ * Seconds by which Chromium's HRTF PannerNode delays its input's main peak:
+ * half its FFT (512 frames at 44.1 and 48 kHz, scaled by powers of two with the
+ * rate) plus the impulse responses' own onset of about 1 ms. Measured peaks:
+ * 150, 301, 305 and 603 frames at 22.05, 44.1, 48 and 96 kHz; this gives 150,
+ * 300, 304 and 608.
+ */
+export function hrtfPannerLatency(sampleRate: number): number {
+  const fftSize = 2 * 2 ** Math.floor(Math.log2((256 * sampleRate) / 44100));
+  return (fftSize / 2 + Math.round(0.001 * sampleRate)) / sampleRate;
+}
 
 function validateDuration(durationMs: number, label: string): void {
   if (!Number.isFinite(durationMs) || durationMs < 0) {
