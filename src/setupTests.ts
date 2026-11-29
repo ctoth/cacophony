@@ -281,7 +281,8 @@ function createAudioParamMock(): AudioParamMock {
   return param;
 }
 
-function instrumentIncompleteNodeFactories(context: AudioContext): void {
+/** Replace the mock factories whose nodes cannot connect (or lack params) with instrumented ones. */
+export function instrumentIncompleteNodeFactories(context: AudioContext): void {
   // The mock's DelayNode cannot connect.
   Object.defineProperty(context, "createDelay", {
     configurable: true,

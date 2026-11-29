@@ -125,13 +125,14 @@ describe("Sound.routeTo: additive send", () => {
   it("disconnects a newly allocated send gain when the playback connection fails", async () => {
     const sound = await buildSound();
     const [playback] = sound.play();
+    const sendTap = playback._sendTap; // builds the playback's send feed before createGain is mocked
     const bus = cacophony.createBus("failed-send");
     const realCreateGain = cacophony.context.createGain.bind(cacophony.context);
     const sendGain = realCreateGain();
     const disconnectSpy = vi.spyOn(sendGain, "disconnect");
 
     vi.spyOn(cacophony.context, "createGain").mockReturnValueOnce(sendGain);
-    vi.spyOn(playback._sendTap, "connect").mockImplementationOnce(() => {
+    vi.spyOn(sendTap, "connect").mockImplementationOnce(() => {
       throw new Error("connection rejected");
     });
 

@@ -13,10 +13,13 @@ import { AudioBuffer, AudioContext } from "standardized-audio-context-mock";
 import { describe, expect, it, vi } from "vitest";
 import { Cacophony } from "./cacophony";
 import type { BaseContext, AudioBuffer as CacophonyAudioBuffer } from "./context";
+import { instrumentIncompleteNodeFactories } from "./setupTests";
 
 // Build a mock that satisfies BaseContext and has startRendering()
 function createOfflineContextMock(length = 44100): BaseContext & { startRendering(): Promise<CacophonyAudioBuffer> } {
   const base = new AudioContext();
+  // HRTF voices build a DelayNode for their room send; the bare mock's has no delayTime.
+  instrumentIncompleteNodeFactories(base);
   const renderedBuffer = new AudioBuffer({ length, sampleRate: 44100 });
 
   return Object.assign(base, {

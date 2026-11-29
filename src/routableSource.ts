@@ -163,7 +163,6 @@ export abstract class RoutableSource extends PlaybackContainer(FilterManager) im
    * Establish every configured send on a newly created playback.
    */
   protected _wireRouteSends(playback: BasePlayback): void {
-    const sendTap = playback._sendTap;
     for (const [bus, gainValue] of this._sends) {
       if (bus.destroyed) {
         console.warn(`${this.constructor.name} has a send to destroyed bus '${bus.name ?? "<anonymous>"}'; skipping`);
@@ -171,7 +170,8 @@ export abstract class RoutableSource extends PlaybackContainer(FilterManager) im
       }
       const sendGain = this.context.createGain();
       sendGain.gain.value = gainValue;
-      sendTap.connect(sendGain);
+      // Read per send: a playback builds its send feed only once a send asks for it.
+      playback._sendTap.connect(sendGain);
       sendGain.connect(bus.input);
       playback._sendGains.set(bus, sendGain);
     }

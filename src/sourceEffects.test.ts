@@ -31,12 +31,12 @@ describe("per-source effects", () => {
     expect(built[0]).not.toBe(built[1]);
     expectPath(
       first.source!,
-      [built[0]!, first.gainNode!, first.panner!, first._sendTap, first.outputNode],
+      [built[0]!, first.gainNode!, first.panner!, first._directOutput, first.outputNode],
       cacophony.master.input,
     );
     expectPath(
       second.source!,
-      [built[1]!, second.gainNode!, second.panner!, second._sendTap, second.outputNode],
+      [built[1]!, second.gainNode!, second.panner!, second._directOutput, second.outputNode],
       cacophony.master.input,
     );
 
@@ -55,7 +55,7 @@ describe("per-source effects", () => {
     await expect(playback.addEffect(recipe(() => node))).resolves.toBe(node);
     expectPath(
       playback.source!,
-      [node, playback.gainNode!, playback.panner!, playback._sendTap, playback.outputNode],
+      [node, playback.gainNode!, playback.panner!, playback._directOutput, playback.outputNode],
       cacophony.master.input,
     );
   });
@@ -74,7 +74,7 @@ describe("per-source effects", () => {
     const playback = sound.preplay()[0];
     expectPath(
       playback.source!,
-      [third, playback.gainNode!, playback.panner!, playback._sendTap, playback.outputNode],
+      [third, playback.gainNode!, playback.panner!, playback._directOutput, playback.outputNode],
       cacophony.master.input,
     );
 
@@ -82,7 +82,7 @@ describe("per-source effects", () => {
     await Promise.resolve();
     expectPath(
       playback.source!,
-      [second, third, playback.gainNode!, playback.panner!, playback._sendTap, playback.outputNode],
+      [second, third, playback.gainNode!, playback.panner!, playback._directOutput, playback.outputNode],
       cacophony.master.input,
     );
 
@@ -90,7 +90,7 @@ describe("per-source effects", () => {
     await Promise.resolve();
     expectPath(
       playback.source!,
-      [first, second, third, playback.gainNode!, playback.panner!, playback._sendTap, playback.outputNode],
+      [first, second, third, playback.gainNode!, playback.panner!, playback._directOutput, playback.outputNode],
       cacophony.master.input,
     );
   });
@@ -138,7 +138,7 @@ describe("per-source effects", () => {
 
     expectPath(
       playback.source!,
-      [dry, playback.gainNode!, playback.panner!, playback._sendTap, playback.outputNode],
+      [dry, playback.gainNode!, playback.panner!, playback._directOutput, playback.outputNode],
       cacophony.master.input,
     );
     expectPath(playback._sendTap, [sendGain!, reverbBus.input, wet, reverbBus.output], cacophony.master.input);

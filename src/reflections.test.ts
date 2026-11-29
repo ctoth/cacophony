@@ -41,7 +41,16 @@ describe("per-playback early reflections", () => {
     // Volume precedes the fan-out; the direct path continues to the send tap.
     expectPath(
       voice.source!,
-      [effect, voice.gainNode!, tap, directLevel, ...directFilters, voice.panner!, voice._sendTap, voice.outputNode],
+      [
+        effect,
+        voice.gainNode!,
+        tap,
+        directLevel,
+        ...directFilters,
+        voice.panner!,
+        voice._directOutput,
+        voice.outputNode,
+      ],
       cacophony.master.input,
     );
     for (let i = 0; i < 2; i++) {
@@ -102,7 +111,7 @@ describe("per-playback early reflections", () => {
     expectNotReachable(voice.source!, delay);
     expectPath(
       voice.source!,
-      [voice.gainNode!, voice.panner!, voice._sendTap, voice.outputNode],
+      [voice.gainNode!, voice.panner!, voice._directOutput, voice.outputNode],
       cacophony.master.input,
     );
     sound.cleanup();
@@ -158,10 +167,14 @@ describe("per-playback early reflections", () => {
     const bus = cacophony.createBus("reflections-send");
     sound.routeTo(bus, 0.5);
     const sendGain = voice._sendGains.get(bus)!;
+    // The send built the HRTF voice's room-send delay; the images' delays follow it.
+    const sendDelays = delayFactory.mock.results.length;
     voice.setReflections([image(1), image(-1)], 0);
-    const delays = delayFactory.mock.results.map((r) => r.value);
+    const delays = delayFactory.mock.results.slice(sendDelays).map((r) => r.value);
     const panners = pannerFactory.mock.results.map((r) => r.value);
-    expectPath(voice.panner!, [voice._sendTap, sendGain], bus.input);
+    // An HRTF voice sends from before its panner.
+    expectNotReachable(voice.panner!, sendGain);
+    expectReachable(voice.gainNode!, sendGain);
     for (let i = 0; i < 2; i++) {
       expectReachable(delays[i], cacophony.master.input);
       expectNotReachable(delays[i], sendGain);
@@ -169,13 +182,17 @@ describe("per-playback early reflections", () => {
     }
     voice.setPanType("stereo", audioContextMock);
     voice.setReflections([image(1), image(2), image(3)], 0);
-    expectPath(voice.panner!, [voice._sendTap, sendGain], bus.input);
-    for (const delay of delayFactory.mock.results.slice(2).map((r) => r.value)) {
+    expectPath(voice.panner!, [voice._directOutput, voice._sendTap, sendGain], bus.input);
+    for (const delay of delayFactory.mock.results.slice(sendDelays + 2).map((r) => r.value)) {
       expectReachable(delay, voice.outputNode);
       expectNotReachable(delay, bus.input);
     }
     voice.setReflections([], 0);
-    expectPath(voice.source!, [voice.gainNode!, voice.panner!, voice._sendTap, sendGain], bus.input);
+    expectPath(
+      voice.source!,
+      [voice.gainNode!, voice.panner!, voice._directOutput, voice._sendTap, sendGain],
+      bus.input,
+    );
     sound.cleanup();
     bus.destroy();
   });

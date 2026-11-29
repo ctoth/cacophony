@@ -143,7 +143,7 @@ describe("Playback class", () => {
   });
 
   it("wires the source through its panner and gain node to the destination", () => {
-    expectPath(source, [gainNode, playback.panner!, playback._sendTap, playback.outputNode], destination);
+    expectPath(source, [gainNode, playback.panner!, playback._directOutput, playback.outputNode], destination);
   });
 
   it("keeps the source wired after changing the pan type (#101)", () => {
@@ -153,7 +153,7 @@ describe("Playback class", () => {
 
     playback.setPanType("stereo", audioContextMock);
 
-    expectPath(source, [filter, gainNode, playback.panner!, playback._sendTap, playback.outputNode], destination);
+    expectPath(source, [filter, gainNode, playback.panner!, playback._directOutput, playback.outputNode], destination);
     expectNotReachable(source, oldPanner);
     expect(graphSnapshot(oldPanner).edges).toEqual([]);
   });
@@ -445,7 +445,7 @@ describe("Playback cloning", () => {
 
     expectPath(
       clone.source!,
-      [clone._filters[0]!, clone.gainNode!, clone.panner!, clone._sendTap, clone.outputNode],
+      [clone._filters[0]!, clone.gainNode!, clone.panner!, clone._directOutput, clone.outputNode],
       gainNode,
     );
     expectReachable(clone.source!, destination);
@@ -579,7 +579,7 @@ describe("Playback cloning for media-element-backed playback", () => {
     const filter = audioContextMock.createBiquadFilter();
     originalPlayback.addFilter(filter);
 
-    expectPath(originalPlayback.source!, [filter, gainNode, originalPlayback.panner!], originalPlayback._sendTap);
+    expectPath(originalPlayback.source!, [filter, gainNode, originalPlayback.panner!], originalPlayback._directOutput);
   });
 
   it("rejects scheduled starts for media-element playback", () => {
@@ -763,7 +763,7 @@ describe("Playback filters chain", () => {
     expect(playback._filters[1].type).toBe(filter2.type);
     expectPath(
       source,
-      [filter1, filter2, gainNode, playback.panner!, playback._sendTap, playback.outputNode],
+      [filter1, filter2, gainNode, playback.panner!, playback._directOutput, playback.outputNode],
       destination,
     );
   });
@@ -781,7 +781,7 @@ describe("Playback filters chain", () => {
 
     expect(playback.filters).toEqual([filter2, filter1]);
     expect(playback.isFilterBypassed(filter2)).toBe(true);
-    expectPath(source, [filter1, gainNode, playback.panner!, playback._sendTap, playback.outputNode], destination);
+    expectPath(source, [filter1, gainNode, playback.panner!, playback._directOutput, playback.outputNode], destination);
     expect(setValueAtTime).toHaveBeenCalledWith(800, filter1.context.currentTime);
   });
 });
@@ -1217,7 +1217,7 @@ describe("Playback audio graph exposure", () => {
 
   it("exposes outputNode as the voice output after the volume node", () => {
     expect(playback.outputNode).not.toBe(playback.gainNode);
-    expectPath(playback.gainNode!, [playback.panner!, playback._sendTap], playback.outputNode);
+    expectPath(playback.gainNode!, [playback.panner!, playback._directOutput], playback.outputNode);
   });
 
   it("throws error when accessing outputNode after cleanup", () => {

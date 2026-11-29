@@ -144,7 +144,7 @@ export type {
 } from "./pcmStream";
 export { PcmStreamPlayback, PcmStreamSound } from "./pcmStream";
 export type { PrepareSeekOptions } from "./playback";
-export { Playback } from "./playback";
+export { HRTF_DIFFUSE_FIELD_BAND_GAINS, hrtfPannerLatency, Playback } from "./playback";
 export type { TimeStretchOptions } from "./processors/timestretch-core";
 export { timeStretch, timeStretchChannels } from "./processors/timestretch-core";
 export type { ReflectionImage } from "./reflections";

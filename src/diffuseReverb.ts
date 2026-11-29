@@ -10,8 +10,8 @@
  * below one in a medium room and rings; a convolution with decaying noise does
  * not.
  *
- * Generation, per output channel (each channel its own noise, so the channels
- * are decorrelated):
+ * Generation, per output channel (each channel its own noise; step 5 then sets
+ * the coherence between the first two):
  *   1. Gaussian white noise from a fixed seed (mulberry32 + Box-Muller), so the
  *      response is the same on every build.
  *   2. Per band, the noise times that band's decay envelope (step 3), then an
@@ -35,6 +35,16 @@
  *      overlap in the crossovers. A flat T60 therefore gives the default FDN's
  *      total energy, and a send calibrated for the FDN keeps its level band by
  *      band.
+ *   5. Interaural coherence, for two or more channels: per band, the first two
+ *      channels' noises N1 and N2 (made exactly uncorrelated in that band) are
+ *      mixed as L = a N1 + b N2, R = a N1 - b N2 with a = sqrt((1 + Phi)/2),
+ *      b = sqrt((1 - Phi)/2), Phi the band's target
+ *      ({@link DIFFUSE_INTERAURAL_COHERENCE}); Menzer & Faller 2009 (AES 127th
+ *      Convention, pp.2-3), who found a tail so made from 80 ms on not
+ *      significantly different from a measured binaural tail (p.8). a^2 + b^2
+ *      = 1 keeps each channel's band energy; the step-4 correction is then
+ *      repeated per channel, which scales a band without changing its
+ *      coherence. Further channels stay independent.
  */
 
 import FFT from "fft.js";
@@ -68,6 +78,27 @@ export const DIFFUSE_MAX_LENGTH = MAX_DECAY_TIME;
  * any response over 0.1 s, so the weights stay smooth.
  */
 export const DIFFUSE_CROSSOVER_WIDTH = 1 / 12;
+
+/**
+ * Target interaural coherence of the tail per band of OCTAVE_BAND_CENTERS:
+ * the two-ear correlation of a diffuse field with a real head, Lindevald &
+ * Benade 1986 (JASA 80(2), 661-664) Eq. (3), p.663, evaluated at each band
+ * centre: R = sinc(2.2 k d) / sqrt(1 + (0.5 k d)^4), d = 0.15 m, k = 2 pi f / c,
+ * c = 343 m/s (0.91 at 125 Hz, 0.66 at 250 Hz, 0.04 at 500 Hz, -0.02 at 1 kHz,
+ * under 0.01 above). Measured with tones from 150 Hz to 1.3 kHz; above that
+ * it is an extrapolation, consistent with the near-zero coherence measured in
+ * binaural room tails from 1 kHz up (Menzer & Faller 2009, AES 127th
+ * Convention, Fig. 6; Menzer, Faller & Lissek 2011, IEEE TASLP 19(2), Fig. 7).
+ * At 500 Hz those tails measured 0.15 to 0.45 where the head formula gives
+ * 0.04; the head formula is used. Before this the two channels were
+ * independent noises, coherence 0 in every band.
+ */
+export const DIFFUSE_INTERAURAL_COHERENCE: readonly number[] = Object.freeze(
+  OCTAVE_BAND_CENTERS.map((f) => {
+    const kd = ((2 * Math.PI * f) / 343) * 0.15;
+    return Math.sin(2.2 * kd) / (2.2 * kd) / Math.sqrt(1 + (0.5 * kd) ** 4);
+  }),
+);
 
 /** Default seed of channel 0's noise. */
 const DIFFUSE_SEED = 0x2f6b9d13;
@@ -171,8 +202,9 @@ function mixBands(bands: readonly Float64Array[], gains: Float64Array, size: num
 }
 
 /**
- * Generate the diffuse impulse response: `channels` independent channels of
- * octave-band decaying Gaussian noise, starting at sample 0 (the caller delays
+ * Generate the diffuse impulse response: `channels` channels of octave-band
+ * decaying Gaussian noise, the first two at the per-band interaural coherence
+ * {@link DIFFUSE_INTERAURAL_COHERENCE} and any others independent, starting at sample 0 (the caller delays
  * it by the tail's first arrival). Deterministic for given arguments.
  *
  * @param decayTimes T60 (s) per band of OCTAVE_BAND_CENTERS, 8 values.
@@ -203,6 +235,7 @@ export function generateDiffuseImpulse(
   const spectrum = new Float64Array(2 * size);
   const time = new Float64Array(2 * size);
   const result: Float32Array[] = [];
+  const components: Float64Array[][] = [];
   for (let channel = 0; channel < channels; channel++) {
     const noise = gaussianNoise(length, seed + channel);
     const gains = new Float64Array(OCTAVE_BAND_COUNT);
@@ -238,18 +271,63 @@ export function generateDiffuseImpulse(
       gains[b] = energy > 0 ? Math.sqrt(target[b] / energy) : 0;
       return band;
     });
-    // Adjacent bands overlap in the crossovers: measure the sum in each band
-    // (Parseval, the same weights) and correct each gain toward its target.
+    calibrate(shaped, gains);
+    components.push(shaped.map((band, b) => band.map((x) => x * gains[b])));
+  }
+  // Interaural coherence (step 5): mix the first two channels' bands.
+  if (channels >= 2) {
+    const [left, right] = [components[0], components[1]];
+    for (let b = 0; b < OCTAVE_BAND_COUNT; b++) {
+      const x = left[b];
+      const y = right[b];
+      const xx = dot(x, x);
+      if (xx === 0) continue;
+      // Make the second noise exactly uncorrelated with the first in this band
+      // (Gram-Schmidt) at the first's energy, so the mix has exactly the target
+      // coherence and both channels keep the band's energy.
+      const along = dot(x, y) / xx;
+      for (let n = 0; n < length; n++) y[n] -= along * x[n];
+      const yy = dot(y, y);
+      const scale = yy > 0 ? Math.sqrt(xx / yy) : 0;
+      const phi = DIFFUSE_INTERAURAL_COHERENCE[b];
+      const a = Math.sqrt((1 + phi) / 2);
+      const c = Math.sqrt((1 - phi) / 2);
+      for (let n = 0; n < length; n++) {
+        const n1 = x[n];
+        const n2 = y[n] * scale;
+        // The bands' zero-phase spread no longer cancels across bands once
+        // each band is mixed differently, so the onset ramp is applied again.
+        const onset = n < ramp ? 0.5 - 0.5 * Math.cos((Math.PI * n) / ramp) : 1;
+        x[n] = onset * (a * n1 + c * n2);
+        y[n] = onset * (a * n1 - c * n2);
+      }
+    }
+  }
+  for (const bands of components) {
+    const gains = new Float64Array(OCTAVE_BAND_COUNT).fill(1);
+    // A channel scaled band by band keeps each band's coherence.
+    calibrate(bands, gains);
+    result.push(Float32Array.from(mixBands(bands, gains, length)));
+  }
+  return result;
+
+  // Adjacent bands overlap in the crossovers: measure the sum in each band
+  // (Parseval, the same weights) and correct each gain toward its target.
+  function calibrate(bands: readonly Float64Array[], gains: Float64Array): void {
     for (let pass = 0; pass < 2; pass++) {
       input.fill(0);
-      input.set(mixBands(shaped, gains, length));
+      input.set(mixBands(bands, gains, length));
       fft.realTransform(spectrum, input);
       fft.completeSpectrum(spectrum);
       bandEnergies(spectrum, weights, size).forEach((energy, b) => {
         if (energy > 0) gains[b] *= Math.sqrt(target[b] / energy);
       });
     }
-    result.push(Float32Array.from(mixBands(shaped, gains, length)));
   }
-  return result;
+}
+
+function dot(x: Float64Array, y: Float64Array): number {
+  let sum = 0;
+  for (let n = 0; n < x.length; n++) sum += x[n] * y[n];
+  return sum;
 }

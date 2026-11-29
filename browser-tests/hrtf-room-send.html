@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Cacophony HRTF room send</title>
+  </head>
+  <body>
+    <script type="module">
+      import { Cacophony } from "/src/cacophony.ts";
+      import { HRTF_DIFFUSE_FIELD_BAND_GAINS } from "/src/playback.ts";
+
+      window.hrtfSendBandGains = () => [...HRTF_DIFFUSE_FIELD_BAND_GAINS];
+
+      const sampleRate = 48_000;
+
+      // One voice heard only through its send (primary on a muted bus), or only dry.
+      // part "send": the aux bus output; part "direct": the voice's own output.
+      async function render({ panType, position, stereoPan, panningModel, part, signal, length }) {
+        const context = new OfflineAudioContext(2, length, sampleRate);
+        const audio = Cacophony.createOffline(
+          { context, length, numberOfChannels: 2, sampleRate },
+          undefined,
+          { autoUnlock: false, quiet: true, spatialSmoothingTau: 0 },
+        );
+        audio.listenerSmoothingTau = 0;
+        const buffer = context.createBuffer(1, length, sampleRate);
+        buffer.copyToChannel(signal, 0);
+        const sound = await audio.createSound(buffer, "buffer", panType);
+        if (panType === "HRTF") {
+          sound.threeDOptions = { panningModel, rolloffFactor: 0, coneInnerAngle: 360, coneOuterAngle: 360 };
+          sound.position = position;
+        } else {
+          sound.stereoPan = stereoPan;
+        }
+        const muted = audio.createBus();
+        muted.disconnect(audio.master);
+        const aux = audio.createBus();
+        if (part === "send") {
+          sound.routeTo(muted);
+          sound.routeTo(aux, 1);
+        }
+        const [voice] = sound.preplay();
+        voice.play();
+        const out = await context.startRendering();
+        sound.cleanup();
+        return [out.getChannelData(0), out.getChannelData(1)];
+      }
+
+      function rms(x, from) {
+        let s = 0;
+        for (let i = from; i < x.length; i++) s += x[i] * x[i];
+        return Math.sqrt(s / (x.length - from));
+      }
+
+      function peakIndex(x) {
+        let k = 0;
+        for (let i = 1; i < x.length; i++) if (Math.abs(x[i]) > Math.abs(x[k])) k = i;
+        return k;
+      }
+
+      // Steady-state send level (dB re the source) for a sine at `frequency`, per source position.
+      window.runHrtfSendLevels = async (frequency, positions) => {
+        if (typeof OfflineAudioContext === "undefined") return { supported: false };
+        const length = 24_000;
+        const signal = new Float32Array(length);
+        for (let i = 0; i < length; i++) signal[i] = Math.sin((2 * Math.PI * frequency * i) / sampleRate);
+        const levels = [];
+        for (const position of positions) {
+          const [left, right] = await render({
+            panType: "HRTF",
+            panningModel: "HRTF",
+            position,
+            part: "send",
+            signal,
+            length,
+          });
+          const mono = left.map((l, i) => (l + right[i]) / 2);
+          levels.push(20 * Math.log10(rms(mono, 12_000) / Math.SQRT1_2));
+        }
+        return { supported: true, levels };
+      };
+
+      // Sample offset between the panned direct peak and the send peak for an impulse in front.
+      window.runHrtfSendAlignment = async () => {
+        if (typeof OfflineAudioContext === "undefined") return { supported: false };
+        const length = 4096;
+        const signal = new Float32Array(length);
+        signal[0] = 1;
+        const common = { panType: "HRTF", panningModel: "HRTF", position: [0, 0, -2], signal, length };
+        const [directLeft] = await render({ ...common, part: "direct" });
+        const [sendLeft] = await render({ ...common, part: "send" });
+        return { supported: true, offset: peakIndex(sendLeft) - peakIndex(directLeft) };
+      };
+
+      // Non-HRTF panning: the send is the panned direct path, sample for sample.
+      window.runPannedSendMatchesDirect = async (kind) => {
+        if (typeof OfflineAudioContext === "undefined") return { supported: false };
+        const length = 4096;
+        const signal = new Float32Array(length);
+        for (let i = 0; i < length; i++) signal[i] = Math.sin(i / 7) * 0.5;
+        const options =
+          kind === "stereo"
+            ? { panType: "stereo", stereoPan: 0.8, signal, length }
+            : { panType: "HRTF", panningModel: "equalpower", position: [2, 0, -1], signal, length };
+        const direct = await render({ ...options, part: "direct" });
+        const send = await render({ ...options, part: "send" });
+        let maximumError = 0;
+        let maximum = 0;
+        for (let c = 0; c < 2; c++) {
+          for (let i = 0; i < length; i++) {
+            maximumError = Math.max(maximumError, Math.abs(send[c][i] - direct[c][i]));
+            maximum = Math.max(maximum, Math.abs(direct[c][i]));
+          }
+        }
+        return { supported: true, maximumError, maximum };
+      };
+    </script>
+  </body>
+</html>
