@@ -584,8 +584,8 @@ interface DiffuseReverbBuild {
  *
  * Graph: input → dry gain (1 − mix) → output, and input → mono downmix (the mean
  * of the input channels, as the FDN takes it) → delay (preDelay + minDelay, whole
- * samples) → ConvolverNode (two channels of independent noise, so the outputs are
- * decorrelated) → wet gain (mix) → output.
+ * samples) → ConvolverNode (two channels of noise at the per-band interaural
+ * coherence of a diffuse field at a head) → wet gain (mix) → output.
  *
  * {@link update} applies new options to every live build. `mix`, `preDelay` and
  * `minDelay` take effect at once and do not glide (the delay jumps). A new

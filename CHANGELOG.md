@@ -25,6 +25,7 @@ someone upgrading, not as a commit message. `npm version` stamps the release; se
 
 ### Changed
 - A voice builds its send feed when its first send is added, not when the voice is created.
+- `createDiffuseReverb`'s two output channels now have the interaural coherence of a diffuse field at a listener's two ears in each octave band, instead of being independent: 0.91 at 125 Hz, 0.66 at 250 Hz, 0.04 at 500 Hz and about 0 from 1 kHz up (Lindevald & Benade 1986, Eq. 3). Each band mixes the two noise tails as L = a N1 + b N2, R = a N1 - b N2 with a = sqrt((1 + coherence)/2), b = sqrt((1 - coherence)/2) (Menzer & Faller 2009), so the low end of the tail is no longer spread wide between the ears while the highs stay uncorrelated. Each channel's energy per band is unchanged (within 0.002 dB of 0.41.0), as are the decay times, so sends calibrated for the FDN keep their level.
 
 ## [0.41.0] - 2026-11-29
 
