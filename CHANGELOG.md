@@ -17,6 +17,8 @@ someone upgrading, not as a commit message. `npm version` stamps the release; se
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-11-29
+
 ### Added
 - `createDiffuseReverb({ decayTimes, minDelay, preDelay, mix })`, a room reverb whose tail is decaying Gaussian noise: white noise from a fixed seed per channel (the two channels decorrelated), split into the eight octave bands of `OCTAVE_BAND_CENTERS` by a crossover whose bands sum flat, each band decaying at its own T60, through a native ConvolverNode. The first arrival is `preDelay + minDelay` after the input (default `minDelay` 0.01285 s, as the FDN's default lines), with a 1 ms onset ramp. In every band the energy per unit impulse at mix 1 equals the FDN default lines' at the same T60, so a send calibrated for `createFdnReverb` holds. An 8-line FDN has too few modes for a room tail (in a 7 x 6 x 3.7 m room: modal overlap 0.38 at 1 kHz, a 31 ms repetition); the diffuse tail measures within 0.14 dB of Gaussian noise in colouration, with no repetition, and costs about 7.5x less CPU per bus than the FDN worklet for a 1 s tail. Changing `decayTimes` regenerates the impulse response.
 
@@ -1481,7 +1483,8 @@ _0.1.0–0.1.2 were published to npm but not tagged; this block covers everythin
 - Sounds loaded from URLs are cached with the browser Cache API (`CacheManager`), and concurrent loads of the same URL are de-duplicated.
 - `Playback.fadeIn()` and `Playback.fadeOut()` with `'linear'` or `'exponential'` fades.
 
-[Unreleased]: https://github.com/ctoth/cacophony/compare/v0.40.0...HEAD
+[Unreleased]: https://github.com/ctoth/cacophony/compare/v0.41.0...HEAD
+[0.41.0]: https://github.com/ctoth/cacophony/compare/v0.40.0...v0.41.0
 [0.40.0]: https://github.com/ctoth/cacophony/compare/v0.39.0...v0.40.0
 [0.39.0]: https://github.com/ctoth/cacophony/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/ctoth/cacophony/compare/v0.37.0...v0.38.0
