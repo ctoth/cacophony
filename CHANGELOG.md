@@ -17,6 +17,8 @@ someone upgrading, not as a commit message. `npm version` stamps the release; se
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-11-29
+
 ### Changed
 - `Playback.outputNode` is now a unity node after the volume node rather than the volume node itself; it still carries the full voice (direct sound and early-reflection images) and is what `connect`, `disconnect` and primary routes use. Volume and fades now apply ahead of the band stage and panner, which changes nothing in steady state; in Chromium a fade reaches the output after the HRTF panner's latency (about 6 ms).
 
@@ -1471,7 +1473,8 @@ _0.1.0–0.1.2 were published to npm but not tagged; this block covers everythin
 - Sounds loaded from URLs are cached with the browser Cache API (`CacheManager`), and concurrent loads of the same URL are de-duplicated.
 - `Playback.fadeIn()` and `Playback.fadeOut()` with `'linear'` or `'exponential'` fades.
 
-[Unreleased]: https://github.com/ctoth/cacophony/compare/v0.38.0...HEAD
+[Unreleased]: https://github.com/ctoth/cacophony/compare/v0.39.0...HEAD
+[0.39.0]: https://github.com/ctoth/cacophony/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/ctoth/cacophony/compare/v0.37.0...v0.38.0
 [0.37.0]: https://github.com/ctoth/cacophony/compare/v0.36.0...v0.37.0
 [0.36.0]: https://github.com/ctoth/cacophony/compare/v0.35.0...v0.36.0
