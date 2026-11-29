@@ -17,6 +17,11 @@ someone upgrading, not as a commit message. `npm version` stamps the release; se
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-11-29
+
+### Added
+- `createFdnReverb({ minDelay })` sets the length of the shortest delay line in seconds (0.001 to 0.1), so the first reverberant output arrives `preDelay + minDelay` after the input; the default lines start at 12.85 ms. All lines are scaled together and kept pairwise coprime, and the output is corrected per octave band so the impulse energy at mix 1 stays that of the default lines at the same `decayTimes` (measured within 0.11 dB from 0.2 to 8 s), so a send level calibrated for the default lines still holds. These lines use a column-shifted Hadamard feedback matrix, which removes the tail's repetition at the shortest loop that the plain Hadamard matrix gives (normalized autocorrelation at that loop 0.19 -> 0.06). Without `minDelay` the reverb is unchanged.
+
 ## [0.39.0] - 2026-11-29
 
 ### Changed
@@ -1473,7 +1478,8 @@ _0.1.0–0.1.2 were published to npm but not tagged; this block covers everythin
 - Sounds loaded from URLs are cached with the browser Cache API (`CacheManager`), and concurrent loads of the same URL are de-duplicated.
 - `Playback.fadeIn()` and `Playback.fadeOut()` with `'linear'` or `'exponential'` fades.
 
-[Unreleased]: https://github.com/ctoth/cacophony/compare/v0.39.0...HEAD
+[Unreleased]: https://github.com/ctoth/cacophony/compare/v0.40.0...HEAD
+[0.40.0]: https://github.com/ctoth/cacophony/compare/v0.39.0...v0.40.0
 [0.39.0]: https://github.com/ctoth/cacophony/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/ctoth/cacophony/compare/v0.37.0...v0.38.0
 [0.37.0]: https://github.com/ctoth/cacophony/compare/v0.36.0...v0.37.0

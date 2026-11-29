@@ -75,6 +75,29 @@ describe("Cacophony FDN reverb factory (createFdnReverb)", () => {
     createNodeSpy.mockRestore();
   });
 
+  it("sends minDelay as a processor option, not as an AudioParam", async () => {
+    const createNodeSpy = vi.spyOn(cacophony, "buildWorkletEffect").mockResolvedValue({} as never);
+    await cacophony.createFdnReverb({ preDelay: 0, minDelay: 0.00678, mix: 1 }).build(cacophony.context);
+    expect(createNodeSpy).toHaveBeenCalledWith(WORKLETS.fdnReverb, { preDelay: 0, mix: 1 }, cacophony.context, {
+      numberOfInputs: 1,
+      numberOfOutputs: 1,
+      outputChannelCount: [2],
+      channelCount: 2,
+      channelCountMode: "explicit",
+      channelInterpretation: "speakers",
+      processorOptions: { minDelay: 0.00678 },
+    });
+    createNodeSpy.mockRestore();
+  });
+
+  it("rejects a minDelay outside 0.001..0.1 s", () => {
+    for (const minDelay of [0, 0.0009, 0.11, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => cacophony.createFdnReverb({ minDelay }), String(minDelay)).toThrow(RangeError);
+    }
+    expect(() => cacophony.createFdnReverb({ minDelay: 0.001 })).not.toThrow();
+    expect(() => cacophony.createFdnReverb({ minDelay: 0.1 })).not.toThrow();
+  });
+
   it("rejects decay times that are not eight values within 0.001..20 s", () => {
     expect(() => cacophony.createFdnReverb({ decayTimes: [1, 1, 1] })).toThrow(RangeError);
     expect(() => cacophony.createFdnReverb({ decayTimes: [1, 1, 1, 1, 1, 1, 1, 21] })).toThrow(RangeError);

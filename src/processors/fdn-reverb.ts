@@ -24,9 +24,16 @@ const WORKLET_LOG_PREFIX = "[cacophony/worklet:fdn-reverb]";
 export class FdnReverbWorkletProcessor extends AudioWorkletProcessor {
   // One stateful core per output channel, excited by the mono sum of the input
   // and advanced every block (see FdnReverbBank).
-  private bank = new FdnReverbBank(sampleRate);
+  private readonly bank: FdnReverbBank;
   private readonly decayTimes = new Float64Array(OCTAVE_BAND_COUNT);
   private readonly params: FdnReverbParams = { decayTimes: this.decayTimes, preDelay: 0, diffusion: 0, mix: 0 };
+
+  /** `processorOptions.minDelay` (s), when given, sets the shortest delay line (see FdnReverbBank). */
+  constructor(options?: AudioWorkletNodeOptions) {
+    super(options);
+    const { minDelay } = (options?.processorOptions ?? {}) as { minDelay?: number };
+    this.bank = new FdnReverbBank(sampleRate, undefined, minDelay);
+  }
 
   static get parameterDescriptors(): AudioParamDescriptor[] {
     // Defaults: a moderate room. One T60 in seconds per octave band

@@ -35,7 +35,8 @@
  * 2020 generalizes A to a *filter feedback matrix* A(z). The cheapest such
  * construction is the **Delay Feedback Matrix** (Schlecht 2020 eq. 14):
  *   A(z) = U · D_κ(z) ,   D_κ(z) = diag(z^{-κ_1}, …, z^{-κ_N})
- * where U is a scalar orthogonal/unitary matrix (here a normalized Hadamard)
+ * where U is a scalar orthogonal/unitary matrix (here a normalized Hadamard;
+ * with `minDelay`, its columns cyclically shifted, see cyclicColumnShift)
  * and D_κ(z) is a diagonal of *pure integer delays* κ_i on the feedback paths.
  * It is paraunitary — a unitary U times a diagonal of pure delays is lossless,
  * Ã(z)A(z) = D_κ(z^{-1}) Uᵀ U D_κ(z) = I (Schlecht 2020 §III, §IV-A) — so the
@@ -172,6 +173,26 @@ export function buildHadamardMatrix(n: number): Float32Array {
 }
 
 /**
+ * The matrix with its columns cyclically shifted by one: column c of the result
+ * is column (c + 1) mod N of `matrix`. A column permutation keeps the matrix
+ * orthogonal with the same entries (±1/√N for a Hadamard matrix), so the DFM
+ * stays lossless. The Sylvester Hadamard matrix is symmetric and its own
+ * inverse (H² = I), and in this FDN the tail repeats at line 0's loop. Over ten
+ * velvet seeds (decay-normalized tail 50-400 ms, normalized autocorrelation),
+ * with the shortest line at 6.8 ms: 0.19 at that loop and largest peak (5-80
+ * ms) 0.22 with H; 0.06 and 0.17 with this shift, which is neither symmetric
+ * nor an involution, and a flatter tail spectrum. The bank uses it for its
+ * `minDelay` lines; the default lines keep H.
+ */
+export function cyclicColumnShift(matrix: Float32Array, n: number): Float32Array {
+  const shifted = new Float32Array(n * n);
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) shifted[r * n + c] = matrix[r * n + ((c + 1) % n)];
+  }
+  return shifted;
+}
+
+/**
  * A velvet-noise tap: a location (samples) and a sign (±1). Sign is stored as a
  * number so the convolution is a signed add (no multiply) — Fagerström 2020
  * eq. 8: z*s(n) = Σ_m s₁(m)·x(n − k(m)), s₁(m) ∈ {+1,−1}.
@@ -276,21 +297,52 @@ class VelvetFilter {
 }
 
 /**
- * A single delay line with an integrated octave-band absorption filter (Jot
- * 1991; Schlecht & Habets 2017): a broadband gain and a cascade of biquad
- * sections in transposed direct form II, designed by {@link designLineAbsorption}.
- * Backed by a power-of-two ring buffer for cheap bitmask wrapping (mirrors
- * dattorro-reverb.ts).
+ * A broadband gain followed by a cascade of biquad sections in transposed
+ * direct form II: the octave-band filter of a {@link designBandGains} design.
  */
-class AbsorbingDelayLine {
-  private readonly buffer: Float32Array;
-  private readonly mask: number;
-  private writeIndex = 0;
+class BandCascade {
   /** Section coefficients, 5 per active section: b0, b1, b2, a1, a2 (a0 = 1). */
   private coefficients = new Float64Array(0);
   /** Transposed-DF-II state, 2 per active section. */
   private state = new Float64Array(0);
   private level = 1;
+
+  /** Install a new design; filter state carries over where the section count is unchanged. */
+  set(level: number, coefficients: Float64Array): void {
+    this.level = level;
+    if (coefficients.length !== this.coefficients.length) this.state = new Float64Array((coefficients.length / 5) * 2);
+    this.coefficients = coefficients;
+  }
+
+  process(input: number): number {
+    let x = input * this.level;
+    const c = this.coefficients;
+    const z = this.state;
+    for (let k = 0, j = 0; k < c.length; k += 5, j += 2) {
+      const y = c[k] * x + z[j];
+      z[j] = c[k + 1] * x - c[k + 3] * y + z[j + 1];
+      z[j + 1] = c[k + 2] * x - c[k + 4] * y;
+      x = y;
+    }
+    return x;
+  }
+
+  reset(): void {
+    this.state.fill(0);
+  }
+}
+
+/**
+ * A single delay line with an integrated octave-band absorption filter (Jot
+ * 1991; Schlecht & Habets 2017): a {@link BandCascade} designed by
+ * {@link designLineAbsorption}. Backed by a power-of-two ring buffer for cheap
+ * bitmask wrapping (mirrors dattorro-reverb.ts).
+ */
+class AbsorbingDelayLine {
+  private readonly buffer: Float32Array;
+  private readonly mask: number;
+  private writeIndex = 0;
+  private readonly absorption = new BandCascade();
   readonly length: number;
 
   constructor(lengthSamples: number) {
@@ -307,23 +359,12 @@ class AbsorbingDelayLine {
 
   /** Install a new absorption design; filter state carries over where the section count is unchanged. */
   setAbsorption(level: number, coefficients: Float64Array): void {
-    this.level = level;
-    if (coefficients.length !== this.coefficients.length) this.state = new Float64Array((coefficients.length / 5) * 2);
-    this.coefficients = coefficients;
+    this.absorption.set(level, coefficients);
   }
 
   /** Apply the absorption filter to one tail sample. */
   absorb(tail: number): number {
-    let x = tail * this.level;
-    const c = this.coefficients;
-    const z = this.state;
-    for (let k = 0, j = 0; k < c.length; k += 5, j += 2) {
-      const y = c[k] * x + z[j];
-      z[j] = c[k + 1] * x - c[k + 3] * y + z[j + 1];
-      z[j + 1] = c[k + 2] * x - c[k + 4] * y;
-      x = y;
-    }
-    return x;
+    return this.absorption.process(tail);
   }
 
   /** Write the feedback-mixed input and advance the write head one sample. */
@@ -335,7 +376,7 @@ class AbsorbingDelayLine {
   reset(): void {
     this.buffer.fill(0);
     this.writeIndex = 0;
-    this.state.fill(0);
+    this.absorption.reset();
   }
 }
 
@@ -357,13 +398,60 @@ export function designLineAbsorption(
     top = Math.max(top, target[b]);
   }
   const design = designBandGains(target, sampleRate, top - LINE_FLOOR_BELOW_LEVEL_DB);
+  return { level: 10 ** (design.levelDb / 20), coefficients: designCoefficients(design, sampleRate) };
+}
+
+/** Coefficients of the non-flat sections of a band design. */
+function designCoefficients(design: { sectionGainsDb: ArrayLike<number> }, sampleRate: number): Float64Array {
   const sections: number[] = [];
   for (let k = 0; k < OCTAVE_BAND_COUNT; k++) {
     const gain = design.sectionGainsDb[k];
     if (gain === 0) continue;
     sections.push(...sectionCoefficients(BAND_SECTIONS[k], gain, sampleRate));
   }
-  return { level: 10 ** (design.levelDb / 20), coefficients: Float64Array.from(sections) };
+  return Float64Array.from(sections);
+}
+
+/**
+ * Impulse-response energy of an FDN, up to a factor common to every line set,
+ * in the diffuse (mean-field) approximation: the lossless mix spreads energy
+ * evenly over the lines, a pass through line i keeps g_i² of it with
+ * g_i = 10^{-3 L_i / (fs T60)} for loop length L_i, so the output energy is
+ * proportional to ḡ²/(1 − ḡ²) with ḡ² the mean of g_i². The ratio of this value
+ * between two line sets at the same T60 matched measured FDN energies within
+ * 0.1 dB from 0.2 to 8 s.
+ */
+export function fdnEnergyFactor(loopSamples: readonly number[], t60: number, sampleRate: number): number {
+  let mean = 0;
+  for (const loop of loopSamples) mean += 10 ** ((-6 * loop) / (sampleRate * t60));
+  mean /= loopSamples.length;
+  return mean / (1 - mean);
+}
+
+function gcd(a: number, b: number): number {
+  while (b) [a, b] = [b, a % b];
+  return a;
+}
+
+/**
+ * Integers as close as possible to `targets` (rounded, searched outward one
+ * sample at a time) that are pairwise coprime, so no two delay lines share a
+ * common period. The first target is kept exactly.
+ */
+export function coprimeNear(targets: readonly number[]): number[] {
+  const chosen: number[] = [];
+  for (const target of targets) {
+    const center = Math.max(1, Math.round(target));
+    for (let step = 0; ; step++) {
+      const candidate = center + (step % 2 === 1 ? (step + 1) / 2 : -step / 2);
+      if (candidate < 1) continue;
+      if (chosen.every((c) => gcd(c, candidate) === 1)) {
+        chosen.push(candidate);
+        break;
+      }
+    }
+  }
+  return chosen;
 }
 
 /**
@@ -404,7 +492,7 @@ class PureDelay {
  * Feedback Delay Network reverberator core.
  *
  * N parallel {@link AbsorbingDelayLine}s mixed by a lossless Delay Feedback Matrix
- * A(z) = H·D_κ(z) (Schlecht 2020 eq. 14: Hadamard U scattered by per-path pure
+ * A(z) = U·D_κ(z) (Schlecht 2020 eq. 14: a Hadamard U, or with `minDelay` its column shift H·P, scattered by per-path pure
  * delays D_κ), with per-line absorption filters setting T60 (Jot 1991) and a
  * per-delay-line velvet-noise diffuser (Fagerström 2020 VFDN "single"). Pure:
  * operates on numbers / Float32Array, no globals.
@@ -421,6 +509,10 @@ export class FdnReverbProcessor {
   private readonly tail: Float32Array; // scratch: per-line tail reads
   /** Decay times the line filters were last designed for. */
   private readonly designedDecayTimes = new Float64Array(OCTAVE_BAND_COUNT).fill(Number.NaN);
+  /** Loop lengths (line + DFM delay) whose output energy this core matches, if any. */
+  private readonly referenceLoops?: number[];
+  /** Per-band output correction toward the reference energy; present only with a reference. */
+  private readonly correction?: BandCascade;
 
   // Pre-delay ring buffer (Schlecht 2020 §II input path).
   private preDelayBuffer: Float32Array;
@@ -437,6 +529,12 @@ export class FdnReverbProcessor {
    * @param feedbackDelaysOverride Optional explicit DFM feedback-path delays κ_i
    *   (samples), for tests. All-zero collapses the DFM to the scalar Hadamard
    *   baseline (Schlecht 2020 eq. 14 with D_κ = I). Defaults to a small spread.
+   * @param referenceDelays Optional delay-line lengths (samples) whose impulse
+   *   energy per octave band this core should reproduce at every decay time. A
+   *   per-band output correction (the {@link fdnEnergyFactor} ratio of the two
+   *   line sets at each band's T60) is designed whenever the decay times change.
+   * @param matrixOverride Optional orthogonal N×N feedback matrix U (row-major);
+   *   defaults to the normalized Hadamard matrix.
    */
   constructor(
     sampleRate: number,
@@ -444,6 +542,8 @@ export class FdnReverbProcessor {
     rng: () => number = Math.random,
     delaysOverride?: number[],
     feedbackDelaysOverride?: number[],
+    referenceDelays?: number[],
+    matrixOverride?: Float32Array,
   ) {
     if (n !== 4 && n !== 8) {
       throw new Error(`FdnReverbProcessor supports N ∈ {4, 8}, got ${n}`);
@@ -455,7 +555,7 @@ export class FdnReverbProcessor {
     const scale = delaysOverride ? 1 : sampleRate / 48000;
     this.lines = baseDelays.slice(0, n).map((d) => new AbsorbingDelayLine(Math.max(1, Math.round(d * scale))));
 
-    this.matrix = buildHadamardMatrix(n); // scalar unitary U of A(z)=U·D_κ(z)
+    this.matrix = matrixOverride ?? buildHadamardMatrix(n); // scalar unitary U of A(z)=U·D_κ(z)
 
     // DFM feedback-path pure delays D_κ(z) (Schlecht 2020 eq. 14). Scaled to fs
     // unless an explicit override is given (tests may pass all-zero to compare
@@ -463,6 +563,11 @@ export class FdnReverbProcessor {
     const baseFbDelays = feedbackDelaysOverride ?? DEFAULT_FEEDBACK_DELAYS_AT_48K.slice(0, n);
     const fbScale = feedbackDelaysOverride ? 1 : sampleRate / 48000;
     this.fbDelays = baseFbDelays.slice(0, n).map((k) => new PureDelay(Math.max(0, Math.round(k * fbScale))));
+    if (referenceDelays) {
+      if (referenceDelays.length !== n) throw new RangeError(`FDN reference needs ${n} delay lengths`);
+      this.referenceLoops = referenceDelays.map((d, i) => Math.max(1, Math.round(d)) + this.fbDelays[i].delay);
+      this.correction = new BandCascade();
+    }
 
     this.feedback = new Float32Array(n);
     this.scattered = new Float32Array(n);
@@ -523,6 +628,18 @@ export class FdnReverbProcessor {
       const { level, coefficients } = designLineAbsorption(loop, decayTimes, this.sampleRate);
       this.lines[i].setAbsorption(level, coefficients);
     }
+    if (this.correction && this.referenceLoops) {
+      const loops = this.lines.map((line, i) => line.length + this.fbDelays[i].delay);
+      const target = new Float64Array(OCTAVE_BAND_COUNT);
+      for (let b = 0; b < OCTAVE_BAND_COUNT; b++) {
+        const t60 = Math.min(MAX_DECAY_TIME, Math.max(MIN_DECAY_TIME, decayTimes[b]));
+        const ratio =
+          fdnEnergyFactor(this.referenceLoops, t60, this.sampleRate) / fdnEnergyFactor(loops, t60, this.sampleRate);
+        target[b] = 10 * Math.log10(ratio);
+      }
+      const design = designBandGains(target, this.sampleRate, Math.min(...target) - LINE_FLOOR_BELOW_LEVEL_DB);
+      this.correction.set(10 ** (design.levelDb / 20), designCoefficients(design, this.sampleRate));
+    }
   }
 
   /**
@@ -535,7 +652,7 @@ export class FdnReverbProcessor {
    *   2. tail_i  = h_i * read_i                        (per-band absorption filter)
    *   3. wet     = (1/√N) Σ_i tail_i                    (output gain c)
    *   4. scat_i  = z^{-κ_i}·tail_i                       (DFM delays D_κ, Schlecht)
-   *   5. fb      = H · scat                              (lossless Hadamard mix U)
+   *   5. fb      = U · scat                              (lossless mix U)
    *   6. inj_i   = b · VNS_i(s)                          (per-line velvet, Fagerström)
    *   7. write line i ← fb_i + inj_i                     (input injection)
    *   8. out     = (1−mix)·dry + mix·wet
@@ -574,6 +691,7 @@ export class FdnReverbProcessor {
         wet += t;
       }
       wet *= outGain;
+      if (this.correction) wet = this.correction.process(wet);
 
       // DFM scattering: apply the per-path pure delays z^{-κ_i} BEFORE the
       // mix (Schlecht 2020 eq. 14, D_κ(z)). Each feedback path is delayed by a
@@ -582,7 +700,7 @@ export class FdnReverbProcessor {
         this.scattered[i] = this.fbDelays[i].process(this.tail[i]);
       }
 
-      // Lossless Hadamard mix fb = H·scat (Schlecht 2020 eq. 14, the unitary U).
+      // Lossless mix fb = U·scat (Schlecht 2020 eq. 14, the unitary U).
       for (let i = 0; i < this.n; i++) {
         let acc = 0;
         const row = i * this.n;
@@ -613,6 +731,7 @@ export class FdnReverbProcessor {
     for (const line of this.lines) line.reset();
     for (const d of this.fbDelays) d.reset();
     for (const v of this.velvets) v.reset();
+    this.correction?.reset();
     this.preDelayBuffer.fill(0);
     this.preDelayWrite = 0;
   }
@@ -643,11 +762,19 @@ export class FdnReverbBank {
    * @param sampleRate fs in Hz.
    * @param rngForChannel Supplies the velvet-noise RNG for one channel's core
    *   (injected for deterministic tests).
+   * @param minDelay Optional length in seconds of channel 0's shortest delay
+   *   line, so the first reverberant output arrives this long after the
+   *   (pre-delayed) input. Every line is scaled by the same factor and kept
+   *   pairwise coprime; each core's output is corrected per octave band so its
+   *   impulse energy matches the default line set at the same decay times.
    */
   constructor(
     private readonly sampleRate: number,
     private readonly rngForChannel: (channel: number) => () => number = () => Math.random,
-  ) {}
+    private readonly minDelay?: number,
+  ) {
+    if (minDelay !== undefined) validateFdnMinDelay(minDelay);
+  }
 
   /**
    * Channel 0 uses the default delay set. Every further channel lengthens each
@@ -657,10 +784,17 @@ export class FdnReverbBank {
    */
   private createCore(channel: number): FdnReverbProcessor {
     const scale = this.sampleRate / 48000;
-    const delays = DEFAULT_DELAYS_AT_48K.map((d, i) =>
-      Math.max(1, Math.round((d + channel * CHANNEL_DELAY_SPREAD_AT_48K[i]) * scale)),
-    );
-    return new FdnReverbProcessor(this.sampleRate, delays.length, this.rngForChannel(channel), delays);
+    const exact = DEFAULT_DELAYS_AT_48K.map((d, i) => (d + channel * CHANNEL_DELAY_SPREAD_AT_48K[i]) * scale);
+    const delays = exact.map((d) => Math.max(1, Math.round(d)));
+    if (this.minDelay === undefined) {
+      return new FdnReverbProcessor(this.sampleRate, delays.length, this.rngForChannel(channel), delays);
+    }
+    const factor = (this.minDelay * this.sampleRate) / (DEFAULT_DELAYS_AT_48K[0] * scale);
+    const scaled = coprimeNear(exact.map((d) => d * factor));
+    const feedback = DEFAULT_FEEDBACK_DELAYS_AT_48K.map((k) => Math.max(0, Math.round(k * scale)));
+    const n = scaled.length;
+    const matrix = cyclicColumnShift(buildHadamardMatrix(n), n);
+    return new FdnReverbProcessor(this.sampleRate, n, this.rngForChannel(channel), scaled, feedback, delays, matrix);
   }
 
   /**
@@ -701,6 +835,19 @@ export class FdnReverbBank {
         out[s] = (1 - mix) * (dry ? dry[s] : 0) + mix * this.wet[s];
       }
     }
+  }
+}
+
+/** Shortest and longest honored `minDelay` (s). */
+export const MIN_FDN_MIN_DELAY = 0.001;
+export const MAX_FDN_MIN_DELAY = 0.1;
+
+/** @throws {RangeError} Unless `minDelay` is finite and within [MIN_FDN_MIN_DELAY, MAX_FDN_MIN_DELAY] seconds. */
+export function validateFdnMinDelay(minDelay: number): void {
+  if (!Number.isFinite(minDelay) || minDelay < MIN_FDN_MIN_DELAY || minDelay > MAX_FDN_MIN_DELAY) {
+    throw new RangeError(
+      `FDN reverb minDelay must be finite and within ${MIN_FDN_MIN_DELAY}..${MAX_FDN_MIN_DELAY} seconds`,
+    );
   }
 }
 
