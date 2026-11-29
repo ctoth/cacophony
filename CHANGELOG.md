@@ -17,6 +17,8 @@ someone upgrading, not as a commit message. `npm version` stamps the release; se
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-11-29
+
 ### ⚠ Breaking
 - An HRTF-panned voice (`panType: "HRTF"` with `panningModel: "HRTF"`) now sends to its aux buses (`routeTo(bus, gain)`) what enters its panner rather than what leaves it. A room reverb on such a send no longer depends on the direction of the source: before, the reverb was fed (L+R)/2 of the HRTF output, so a source to the side reached the room 3 dB quieter than the same source in front (measured in Chromium; -2.84 dB median and -4.35 dB worst over 256 directions). The send is delayed by the HRTF panner's latency (about 6.3 ms at 48 kHz in Chromium) so the room sound keeps its time against the panned direct sound, and shaped per octave band by `HRTF_DIFFUSE_FIELD_BAND_GAINS`, the mean energy per ear of Chromium's HRTF over all directions, so the reverb-to-direct ratio at the ear averaged over directions is the room's own ratio. For a source in front the room level per band therefore moves by the difference between the frontal and the diffuse-field HRTF (in a 3.8 x 5.1 x 2.4 m room, 2.1 m in front at ear-minus-0.7 m height: +1.0, -1.0, -1.5, 0.0 and -0.4 dB at 250 Hz, 500 Hz, 1, 2 and 4 kHz). Migration: the send no longer carries the PannerNode's distance attenuation or cone gain; apply distance to the send gain yourself if you relied on `rolloffFactor` reaching the reverb. Stereo voices and PannerNodes with `panningModel: "equalpower"` send their panned direct path as before.
 
@@ -1493,7 +1495,8 @@ _0.1.0–0.1.2 were published to npm but not tagged; this block covers everythin
 - Sounds loaded from URLs are cached with the browser Cache API (`CacheManager`), and concurrent loads of the same URL are de-duplicated.
 - `Playback.fadeIn()` and `Playback.fadeOut()` with `'linear'` or `'exponential'` fades.
 
-[Unreleased]: https://github.com/ctoth/cacophony/compare/v0.41.0...HEAD
+[Unreleased]: https://github.com/ctoth/cacophony/compare/v0.42.0...HEAD
+[0.42.0]: https://github.com/ctoth/cacophony/compare/v0.41.0...v0.42.0
 [0.41.0]: https://github.com/ctoth/cacophony/compare/v0.40.0...v0.41.0
 [0.40.0]: https://github.com/ctoth/cacophony/compare/v0.39.0...v0.40.0
 [0.39.0]: https://github.com/ctoth/cacophony/compare/v0.38.0...v0.39.0
