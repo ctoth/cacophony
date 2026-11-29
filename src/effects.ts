@@ -15,8 +15,24 @@
  */
 
 import { OCTAVE_BAND_CENTERS, OCTAVE_BAND_COUNT } from "./bandGains";
-import type { AudioBuffer, AudioNode, AudioParam, AudioWorkletNode, BaseContext, BiquadFilterNode } from "./context";
-import { fdnDecayParamName, validateFdnMinDelay } from "./processors/fdn-reverb-core";
+import type {
+  AudioBuffer,
+  AudioNode,
+  AudioParam,
+  AudioWorkletNode,
+  BaseContext,
+  BiquadFilterNode,
+  ConvolverNode,
+  DelayNode,
+  GainNode,
+} from "./context";
+import { generateDiffuseImpulse } from "./diffuseReverb";
+import {
+  fdnDecayParamName,
+  MAX_FDN_MIN_DELAY,
+  validateDecayTimes,
+  validateFdnMinDelay,
+} from "./processors/fdn-reverb-core";
 import type { WorkletModule } from "./worklets";
 import { WORKLETS } from "./worklets";
 
@@ -466,16 +482,7 @@ export class FdnReverbEffect extends WorkletEffect<FdnReverbOptions> {
    *   or `minDelay` is not finite and within 0.001..0.1 seconds.
    */
   constructor(host: WorkletEffectHost, options: FdnReverbOptions = {}) {
-    if (options.decayTimes !== undefined) {
-      const { decayTimes } = options;
-      if (
-        !Array.isArray(decayTimes) ||
-        decayTimes.length !== OCTAVE_BAND_COUNT ||
-        !decayTimes.every((t) => typeof t === "number" && Number.isFinite(t) && t >= 0.001 && t <= 20)
-      ) {
-        throw new RangeError(`FDN reverb decayTimes must be ${OCTAVE_BAND_COUNT} finite values in 0.001..20 seconds`);
-      }
-    }
+    if (options.decayTimes !== undefined) validateDecayTimes(options.decayTimes, "FDN reverb");
     if (options.minDelay !== undefined) validateFdnMinDelay(options.minDelay);
     super(
       host,
@@ -495,6 +502,191 @@ export class FdnReverbEffect extends WorkletEffect<FdnReverbOptions> {
       data[fdnDecayParamName(OCTAVE_BAND_CENTERS[band])] = t;
     });
     return data;
+  }
+}
+
+/**
+ * Configuration for a {@link DiffuseReverbEffect}. Every field is optional and
+ * validated when the effect is created or updated.
+ */
+export interface DiffuseReverbOptions {
+  /**
+   * Reverberation time T60 in seconds for each octave band of
+   * OCTAVE_BAND_CENTERS (125 Hz … 16 kHz): exactly eight values in 0.001..20.
+   * Default 1.5 s in every band. Each band of the tail decays 60 dB in its T60,
+   * and carries the impulse energy of the FDN's default lines at that T60, so a
+   * send calibrated for {@link FdnReverbEffect} keeps its level.
+   */
+  decayTimes?: readonly number[];
+  /**
+   * First arrival of the tail after the (pre-delayed) input, in seconds,
+   * 0.001..0.1. Default 0.01285, the FDN default lines' shortest line.
+   */
+  minDelay?: number;
+  /** Pre-delay before the tail, in seconds, 0..1. Default 0. The tail starts `preDelay + minDelay` after the input. */
+  preDelay?: number;
+  /** Wet/dry mix, 0..1: dry gain 1 − mix, wet gain mix. Default 1 (wet only, for a send bus). */
+  mix?: number;
+}
+
+const DIFFUSE_DEFAULT_DECAY = 1.5;
+const DIFFUSE_DEFAULT_MIN_DELAY = 0.01285;
+const DIFFUSE_MAX_PRE_DELAY = 1;
+
+interface ResolvedDiffuseReverbOptions {
+  decayTimes: readonly number[];
+  minDelay: number;
+  preDelay: number;
+  mix: number;
+}
+
+function resolveDiffuseReverbOptions(
+  options: DiffuseReverbOptions,
+  base?: ResolvedDiffuseReverbOptions,
+): ResolvedDiffuseReverbOptions {
+  if (options.decayTimes !== undefined) validateDecayTimes(options.decayTimes, "Diffuse reverb");
+  if (options.minDelay !== undefined) validateFdnMinDelay(options.minDelay);
+  const { preDelay, mix } = options;
+  if (preDelay !== undefined && !(Number.isFinite(preDelay) && preDelay >= 0 && preDelay <= DIFFUSE_MAX_PRE_DELAY)) {
+    throw new RangeError(`Diffuse reverb preDelay must be finite and within 0..${DIFFUSE_MAX_PRE_DELAY} seconds`);
+  }
+  if (mix !== undefined && !(Number.isFinite(mix) && mix >= 0 && mix <= 1)) {
+    throw new RangeError("Diffuse reverb mix must be finite and within 0..1");
+  }
+  return {
+    decayTimes: options.decayTimes
+      ? [...options.decayTimes]
+      : (base?.decayTimes ?? new Array(OCTAVE_BAND_COUNT).fill(DIFFUSE_DEFAULT_DECAY)),
+    minDelay: options.minDelay ?? base?.minDelay ?? DIFFUSE_DEFAULT_MIN_DELAY,
+    preDelay: preDelay ?? base?.preDelay ?? 0,
+    mix: mix ?? base?.mix ?? 1,
+  };
+}
+
+/** One live graph of a {@link DiffuseReverbEffect} on one context. */
+interface DiffuseReverbBuild {
+  context: BaseContext;
+  downmix: AudioNode;
+  delay: DelayNode;
+  convolver: ConvolverNode;
+  /** The convolver replaced by the last decayTimes change, still ringing out its tail. */
+  retiring?: ConvolverNode;
+  dry: GainNode;
+  wet: GainNode;
+}
+
+/**
+ * Room reverb whose late tail is decaying Gaussian noise in each octave band,
+ * rendered by a native ConvolverNode with a generated stereo impulse response
+ * (see ../diffuseReverb). Unlike an eight-line FDN, whose tail has too few modes
+ * in a medium room and rings, the tail has no mode structure: it colours a sound
+ * the way a real room's diffuse field does.
+ *
+ * Graph: input → dry gain (1 − mix) → output, and input → mono downmix (the mean
+ * of the input channels, as the FDN takes it) → delay (preDelay + minDelay, whole
+ * samples) → ConvolverNode (two channels of independent noise, so the outputs are
+ * decorrelated) → wet gain (mix) → output.
+ *
+ * {@link update} applies new options to every live build. `mix`, `preDelay` and
+ * `minDelay` take effect at once and do not glide (the delay jumps). A new
+ * `decayTimes` regenerates the impulse response into a new ConvolverNode: new
+ * input goes to the new room while sound already in the old one rings out at its
+ * old decay, so the change does not click, but it does not glide either.
+ */
+export class DiffuseReverbEffect implements CacophonyEffect {
+  private options: ResolvedDiffuseReverbOptions;
+  private readonly builds = new Set<DiffuseReverbBuild>();
+
+  /**
+   * @throws {RangeError} If `decayTimes` is not exactly eight finite values in 0.001..20 seconds,
+   *   `minDelay` is not within 0.001..0.1 seconds, `preDelay` not within 0..1 seconds or `mix` not within 0..1.
+   */
+  constructor(options: DiffuseReverbOptions = {}) {
+    this.options = resolveDiffuseReverbOptions(options);
+  }
+
+  build(context: BaseContext): BuiltEffectGraph {
+    if (!context.createConvolver || !context.createBuffer || !context.createDelay) {
+      throw new Error("DiffuseReverbEffect requires createConvolver, createBuffer and createDelay");
+    }
+    const input = context.createGain();
+    const output = context.createGain();
+    const dry = context.createGain();
+    const wet = context.createGain();
+    const downmix = context.createGain();
+    downmix.channelCount = 1;
+    downmix.channelCountMode = "explicit";
+    downmix.channelInterpretation = "speakers";
+    const delay = context.createDelay(DIFFUSE_MAX_PRE_DELAY + MAX_FDN_MIN_DELAY);
+    const convolver = this.createConvolver(context);
+
+    input.connect(dry);
+    dry.connect(output);
+    input.connect(downmix);
+    downmix.connect(delay);
+    delay.connect(convolver);
+    convolver.connect(wet);
+    wet.connect(output);
+
+    const built: DiffuseReverbBuild = { context, downmix, delay, convolver, dry, wet };
+    this.applyLevels(built);
+    this.builds.add(built);
+
+    return {
+      input,
+      output,
+      handle: input,
+      params: { dry: dry.gain, wet: wet.gain },
+      dispose: () => {
+        if (!this.builds.delete(built)) return;
+        for (const node of [input, dry, downmix, delay, built.convolver, built.retiring, wet]) node?.disconnect();
+      },
+    };
+  }
+
+  /**
+   * Apply new options to every live build (and to later builds). Omitted fields keep their values.
+   *
+   * @throws {RangeError} On an out-of-range field, as the constructor; nothing changes then.
+   */
+  update(options: DiffuseReverbOptions): void {
+    const next = resolveDiffuseReverbOptions(options, this.options);
+    const decayChanged = next.decayTimes.some((t, band) => t !== this.options.decayTimes[band]);
+    this.options = next;
+    for (const built of this.builds) {
+      if (decayChanged) {
+        built.retiring?.disconnect();
+        built.delay.disconnect(built.convolver);
+        built.retiring = built.convolver;
+        built.convolver = this.createConvolver(built.context);
+        built.delay.connect(built.convolver);
+        built.convolver.connect(built.wet);
+      }
+      this.applyLevels(built);
+    }
+  }
+
+  private createConvolver(context: BaseContext): ConvolverNode {
+    // Both checked in build().
+    const createConvolver = context.createConvolver as () => ConvolverNode;
+    const createBuffer = context.createBuffer as (channels: number, length: number, rate: number) => AudioBuffer;
+    const channels = generateDiffuseImpulse(this.options.decayTimes, context.sampleRate, 2);
+    const buffer = createBuffer.call(context, 2, channels[0].length, context.sampleRate);
+    channels.forEach((data, channel) => {
+      buffer.copyToChannel(data, channel);
+    });
+    const convolver = createConvolver.call(context);
+    convolver.normalize = false;
+    convolver.buffer = buffer;
+    return convolver;
+  }
+
+  private applyLevels(built: DiffuseReverbBuild): void {
+    const { mix, preDelay, minDelay } = this.options;
+    const rate = built.context.sampleRate;
+    built.dry.gain.value = 1 - mix;
+    built.wet.gain.value = mix;
+    built.delay.delayTime.value = Math.round((preDelay + minDelay) * rate) / rate;
   }
 }
 

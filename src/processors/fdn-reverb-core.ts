@@ -428,6 +428,52 @@ export function fdnEnergyFactor(loopSamples: readonly number[], t60: number, sam
   return mean / (1 - mean);
 }
 
+/**
+ * Measured impulse energy of the default line set (diffusion 0.5, mix 1, a mono
+ * unit impulse, mean of the two output channels) at a flat T60 in every band:
+ * [T60 s, energy]. Senders calibrate their level against this table.
+ */
+const FDN_DEFAULT_ENERGY_TABLE: readonly (readonly [number, number])[] = [
+  [0.2, 0.01555],
+  [0.5, 0.0645],
+  [1, 0.15385],
+  [2, 0.33775],
+  [4, 0.7086],
+  [8, 1.4522],
+];
+
+/** {@link fdnEnergyFactor} of the default lines at 48 kHz, mean of output channels 0 and 1. */
+function defaultLinesEnergyFactor(t60: number): number {
+  let sum = 0;
+  for (let channel = 0; channel < 2; channel++) {
+    const loops = DEFAULT_DELAYS_AT_48K.map(
+      (d, i) => d + channel * CHANNEL_DELAY_SPREAD_AT_48K[i] + DEFAULT_FEEDBACK_DELAYS_AT_48K[i],
+    );
+    sum += fdnEnergyFactor(loops, t60, 48000);
+  }
+  return sum / 2;
+}
+
+/**
+ * Impulse energy per output channel of the FDN's default line set at a flat
+ * T60 (s), mix 1: linear between the measured table's entries (0.2 to 8 s), and
+ * outside them the mean-field {@link fdnEnergyFactor} scaled to meet the nearest
+ * entry. The energy does not depend on the sample rate (the lines scale with it).
+ */
+export function fdnDefaultEnergy(t60: number): number {
+  const t = Math.min(MAX_DECAY_TIME, Math.max(MIN_DECAY_TIME, t60));
+  const table = FDN_DEFAULT_ENERGY_TABLE;
+  const [firstT, firstK] = table[0];
+  const [lastT, lastK] = table[table.length - 1];
+  if (t <= firstT) return (firstK * defaultLinesEnergyFactor(t)) / defaultLinesEnergyFactor(firstT);
+  if (t >= lastT) return (lastK * defaultLinesEnergyFactor(t)) / defaultLinesEnergyFactor(lastT);
+  let i = 1;
+  while (table[i][0] < t) i++;
+  const [t0, k0] = table[i - 1];
+  const [t1, k1] = table[i];
+  return k0 + ((k1 - k0) * (t - t0)) / (t1 - t0);
+}
+
 function gcd(a: number, b: number): number {
   while (b) [a, b] = [b, a % b];
   return a;
@@ -835,6 +881,22 @@ export class FdnReverbBank {
         out[s] = (1 - mix) * (dry ? dry[s] : 0) + mix * this.wet[s];
       }
     }
+  }
+}
+
+/**
+ * @throws {RangeError} Unless `decayTimes` is exactly one finite T60 per octave band, each
+ *   within [MIN_DECAY_TIME, MAX_DECAY_TIME] seconds. `label` names the effect in the message.
+ */
+export function validateDecayTimes(decayTimes: unknown, label: string): void {
+  if (
+    !Array.isArray(decayTimes) ||
+    decayTimes.length !== OCTAVE_BAND_COUNT ||
+    !decayTimes.every((t) => typeof t === "number" && Number.isFinite(t) && t >= MIN_DECAY_TIME && t <= MAX_DECAY_TIME)
+  ) {
+    throw new RangeError(
+      `${label} decayTimes must be ${OCTAVE_BAND_COUNT} finite values in ${MIN_DECAY_TIME}..${MAX_DECAY_TIME} seconds`,
+    );
   }
 }
 

@@ -52,6 +52,7 @@ export type {
   BuiltEffect,
   BuiltEffectGraph,
   CacophonyEffect,
+  DiffuseReverbOptions,
   DynamicsOptions,
   FdnReverbOptions,
   FoaDecoderOptions,
@@ -70,6 +71,7 @@ export type {
 export {
   BarberpoleEffect,
   BiquadEffect,
+  DiffuseReverbEffect,
   DynamicsEffect,
   FdnReverbEffect,
   FoaDecoder,
