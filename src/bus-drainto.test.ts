@@ -56,7 +56,7 @@ describe("Bus.drainTo: send", () => {
     const newSendGain = playback._sendGains.get(busB);
     expect(newSendGain).toBeDefined();
     expect(newSendGain!.gain.value).toBe(0.3);
-    expectPath(playback.outputNode, [newSendGain!], busB.input);
+    expectPath(playback._sendTap, [newSendGain!], busB.input);
 
     busA.destroy();
     busB.destroy();
@@ -100,7 +100,7 @@ describe("Bus.drainTo: synth sources", () => {
     expect(oldSendGainDisconnect).toHaveBeenCalled();
     const newSendGain = playback._sendGains.get(busB);
     expect(newSendGain).toBeDefined();
-    expectPath(playback.outputNode, [newSendGain!], busB.input);
+    expectPath(playback._sendTap, [newSendGain!], busB.input);
 
     busA.destroy();
     busB.destroy();

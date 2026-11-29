@@ -29,8 +29,16 @@ describe("per-source effects", () => {
 
     expect(built).toHaveLength(2);
     expect(built[0]).not.toBe(built[1]);
-    expectPath(first.source!, [built[0]!, first.panner!, first.outputNode], cacophony.master.input);
-    expectPath(second.source!, [built[1]!, second.panner!, second.outputNode], cacophony.master.input);
+    expectPath(
+      first.source!,
+      [built[0]!, first.gainNode!, first.panner!, first._sendTap, first.outputNode],
+      cacophony.master.input,
+    );
+    expectPath(
+      second.source!,
+      [built[1]!, second.gainNode!, second.panner!, second._sendTap, second.outputNode],
+      cacophony.master.input,
+    );
 
     const firstSet = vi.spyOn(built[0]!.frequency, "setValueAtTime");
     const secondSet = vi.spyOn(built[1]!.frequency, "setValueAtTime");
@@ -45,7 +53,11 @@ describe("per-source effects", () => {
     const node = audioContextMock.createGain();
 
     await expect(playback.addEffect(recipe(() => node))).resolves.toBe(node);
-    expectPath(playback.source!, [node, playback.panner!, playback.outputNode], cacophony.master.input);
+    expectPath(
+      playback.source!,
+      [node, playback.gainNode!, playback.panner!, playback._sendTap, playback.outputNode],
+      cacophony.master.input,
+    );
   });
 
   it("preserves declaration order when async effect builds resolve out of order", async () => {
@@ -60,15 +72,27 @@ describe("per-source effects", () => {
     sound.addEffect(recipe(() => third));
 
     const playback = sound.preplay()[0];
-    expectPath(playback.source!, [third, playback.panner!, playback.outputNode], cacophony.master.input);
+    expectPath(
+      playback.source!,
+      [third, playback.gainNode!, playback.panner!, playback._sendTap, playback.outputNode],
+      cacophony.master.input,
+    );
 
     resolveSecond(second);
     await Promise.resolve();
-    expectPath(playback.source!, [second, third, playback.panner!, playback.outputNode], cacophony.master.input);
+    expectPath(
+      playback.source!,
+      [second, third, playback.gainNode!, playback.panner!, playback._sendTap, playback.outputNode],
+      cacophony.master.input,
+    );
 
     resolveFirst(first);
     await Promise.resolve();
-    expectPath(playback.source!, [first, second, third, playback.panner!, playback.outputNode], cacophony.master.input);
+    expectPath(
+      playback.source!,
+      [first, second, third, playback.gainNode!, playback.panner!, playback._sendTap, playback.outputNode],
+      cacophony.master.input,
+    );
   });
 
   it("disposes a built effect graph during playback cleanup", async () => {
@@ -112,7 +136,11 @@ describe("per-source effects", () => {
     const playback = sound.preplay()[0];
     const sendGain = playback._sendGains.get(reverbBus);
 
-    expectPath(playback.source!, [dry, playback.panner!, playback.outputNode], cacophony.master.input);
-    expectPath(playback.outputNode, [sendGain!, reverbBus.input, wet, reverbBus.output], cacophony.master.input);
+    expectPath(
+      playback.source!,
+      [dry, playback.gainNode!, playback.panner!, playback._sendTap, playback.outputNode],
+      cacophony.master.input,
+    );
+    expectPath(playback._sendTap, [sendGain!, reverbBus.input, wet, reverbBus.output], cacophony.master.input);
   });
 });

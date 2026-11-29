@@ -34,7 +34,7 @@ describe("Sound readmission after reaping (#212)", () => {
     expect(voice._sendGains.size).toBe(1);
     const send = voice._sendGains.get(nextBus)!;
     expect(send.gain.value).toBe(0.7);
-    expectPath(voice.outputNode, [send], nextBus.input);
+    expectPath(voice._sendTap, [send], nextBus.input);
   });
 
   it("disconnects reaped output and sends without destroying replay state", () => {

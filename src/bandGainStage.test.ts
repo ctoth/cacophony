@@ -55,7 +55,7 @@ describe("per-playback band gains", () => {
     ]);
     expectPath(
       voice.source!,
-      [userFilter, effect, level, ...filters, voice.panner!, voice.outputNode],
+      [userFilter, effect, voice.gainNode!, level, ...filters, voice.panner!, voice._sendTap, voice.outputNode],
       cacophony.master.input,
     );
     expect(voice.volume).toBe(0.6);
@@ -143,7 +143,7 @@ describe("per-playback band gains", () => {
     expect(cloneStage.filters[0]).not.toBe(filters[0]);
     expectPath(
       clone.source!,
-      [cloneStage.level, ...cloneStage.filters, clone.panner!, clone.outputNode],
+      [clone.gainNode!, cloneStage.level, ...cloneStage.filters, clone.panner!, clone._sendTap, clone.outputNode],
       cacophony.master.input,
     );
     clone.setBandGains(ONES, 0);
@@ -165,7 +165,7 @@ describe("per-playback band gains", () => {
     voice.setPanType("stereo", audioContextMock);
     expectPath(
       voice.source!,
-      [second, first, level, ...filters, voice.panner!, voice.outputNode],
+      [second, first, voice.gainNode!, level, ...filters, voice.panner!, voice._sendTap, voice.outputNode],
       cacophony.master.input,
     );
     sound.cleanup();

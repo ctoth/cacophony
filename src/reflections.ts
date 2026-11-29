@@ -86,8 +86,9 @@ class ImagePath {
 
 /**
  * @internal Playback-owned early-reflection stage. `input` receives the voice's
- * signal after its effect chain; it feeds the direct path and every image.
- * Images join the voice's output node (volume and fades apply to them).
+ * signal after its effect chain and volume; it feeds the direct path and every
+ * image. Images join the voice's output node, past the direct-path tap that
+ * aux sends use, so sends never carry them.
  */
 export class Reflections {
   /** Fan-out point between the effect chain and the direct path. */

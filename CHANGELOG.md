@@ -17,6 +17,14 @@ someone upgrading, not as a commit message. `npm version` stamps the release; se
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-11-29
+
+### Changed
+- `Playback.outputNode` is now a unity node after the volume node rather than the volume node itself; it still carries the full voice (direct sound and early-reflection images) and is what `connect`, `disconnect` and primary routes use. Volume and fades now apply ahead of the band stage and panner, which changes nothing in steady state; in Chromium a fade reaches the output after the HRTF panner's latency (about 6 ms).
+
+### Fixed
+- Aux sends (`routeTo(bus, gain)`) no longer carry a voice's early-reflection images. They carry the direct path after volume, fades, band gains and panning, so a room reverb on a send is driven by the direct sound only, while the images stay heard dry. Before, the images were fed into the reverb as well as heard: in a 3.8 x 5.1 x 2.4 m room the tail was up to 9.5 dB too loud in some octave bands and kept the listener's early-reflection comb for its whole length.
+
 ## [0.38.0] - 2026-11-28
 
 ### ⚠ Breaking
@@ -1465,7 +1473,8 @@ _0.1.0–0.1.2 were published to npm but not tagged; this block covers everythin
 - Sounds loaded from URLs are cached with the browser Cache API (`CacheManager`), and concurrent loads of the same URL are de-duplicated.
 - `Playback.fadeIn()` and `Playback.fadeOut()` with `'linear'` or `'exponential'` fades.
 
-[Unreleased]: https://github.com/ctoth/cacophony/compare/v0.38.0...HEAD
+[Unreleased]: https://github.com/ctoth/cacophony/compare/v0.39.0...HEAD
+[0.39.0]: https://github.com/ctoth/cacophony/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/ctoth/cacophony/compare/v0.37.0...v0.38.0
 [0.37.0]: https://github.com/ctoth/cacophony/compare/v0.36.0...v0.37.0
 [0.36.0]: https://github.com/ctoth/cacophony/compare/v0.35.0...v0.36.0

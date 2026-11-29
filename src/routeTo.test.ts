@@ -30,10 +30,8 @@ describe("Sound.routeTo: primary redirection", () => {
     });
     sound.routeTo(bus);
     const [playback] = sound.play();
-    // The most recently created gain (the playback's gainNode) should have
-    // been connected to bus.input. Walk created from the back since other
-    // calls (sendGains, etc.) may also be allocated.
-    const playbackGain = created[created.length - 1];
+    // The playback's output node should have been connected to bus.input.
+    const playbackGain = created.find((entry) => entry.original === playback.outputNode)!;
     expect(playbackGain).toBeDefined();
     expect(playbackGain.connect).toHaveBeenCalledWith(bus.input);
     expectPath(playback.outputNode, [], bus.input);
@@ -106,7 +104,7 @@ describe("Sound.routeTo: additive send", () => {
     expect(sendGain).toBeDefined();
     expect(sendGain!.gain.value).toBe(0.3);
     expectPath(playback.outputNode, [], cacophony.master.input);
-    expectPath(playback.outputNode, [sendGain!], bus.input);
+    expectPath(playback._sendTap, [sendGain!], bus.input);
     // And after destroy + cleanup, the sendGain (owned by the playback) must
     // have its disconnect called — see playback._sendGains teardown.
     bus.destroy();
@@ -133,7 +131,7 @@ describe("Sound.routeTo: additive send", () => {
     const disconnectSpy = vi.spyOn(sendGain, "disconnect");
 
     vi.spyOn(cacophony.context, "createGain").mockReturnValueOnce(sendGain);
-    vi.spyOn(playback.outputNode, "connect").mockImplementationOnce(() => {
+    vi.spyOn(playback._sendTap, "connect").mockImplementationOnce(() => {
       throw new Error("connection rejected");
     });
 
@@ -160,7 +158,7 @@ describe("Sound.routeTo: additive send", () => {
     const sendGain = playback._sendGains.get(bus);
     expect(sendGain).toBeDefined();
     expectPath(playback.outputNode, [], cacophony.master.input);
-    expectPath(playback.outputNode, [sendGain!], bus.input);
+    expectPath(playback._sendTap, [sendGain!], bus.input);
     bus.destroy();
   });
 
@@ -211,7 +209,7 @@ describe("Synth.routeTo", () => {
     const sendGain = playback._sendGains.get(bus);
     expect(sendGain).toBeDefined();
     expectPath(playback.outputNode, [], cacophony.master.input);
-    expectPath(playback.outputNode, [sendGain!], bus.input);
+    expectPath(playback._sendTap, [sendGain!], bus.input);
     bus.destroy();
   });
 
