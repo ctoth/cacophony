@@ -25,7 +25,11 @@ describe("Sound playback and state management", () => {
     expect(sound.isPlaying).toBe(true);
     expect(playbacks1.length).toBe(1);
     expect(playbacks1[0].isPlaying).toBe(true);
-    expectPath(playbacks1[0].source!, [playbacks1[0].panner!, playbacks1[0].outputNode], cacophony.master.input);
+    expectPath(
+      playbacks1[0].source!,
+      [playbacks1[0].gainNode!, playbacks1[0].panner!, playbacks1[0]._sendTap, playbacks1[0].outputNode],
+      cacophony.master.input,
+    );
     expectReachable(playbacks1[0].source!, cacophony.master.output);
 
     sound.stop();
@@ -63,7 +67,7 @@ describe("Sound playback and state management", () => {
     const sendGain = playback._sendGains.get(bus);
     expect(sendGain).toBeDefined();
     expectPath(playback.outputNode, [], cacophony.master.input);
-    expectPath(playback.outputNode, [sendGain!], bus.input);
+    expectPath(playback._sendTap, [sendGain!], bus.input);
     bus.destroy();
   });
 
@@ -1362,13 +1366,14 @@ describe("Sound FinalizationRegistry wire-up", () => {
     expect(holdings.sources.length).toBe(0);
     expect(holdings.gainNodes.length).toBe(0);
 
+    // Each playback holds its volume node and its output node.
     sound.preplay();
     expect(holdings.sources.length).toBe(1);
-    expect(holdings.gainNodes.length).toBe(1);
+    expect(holdings.gainNodes.length).toBe(2);
 
     sound.preplay();
     expect(holdings.sources.length).toBe(2);
-    expect(holdings.gainNodes.length).toBe(2);
+    expect(holdings.gainNodes.length).toBe(4);
   });
 
   it("unregisters from the cleanup registry on explicit cleanup()", () => {

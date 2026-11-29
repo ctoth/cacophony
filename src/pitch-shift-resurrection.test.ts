@@ -14,7 +14,7 @@ import { WORKLETS } from "./worklets";
  * graph and NEVER exposed to callers (dead code). These tests are the proof it
  * now lives: setting a pitch shift on a Sound/Playback must (a) build the
  * phase-vocoder AudioWorkletNode via the sanctioned factory, (b) splice that
- * node into the live playback graph (panner/filter-tail → pvNode → gainNode),
+ * node into the live playback graph (filter tail → pvNode → gainNode → panner),
  * and (c) forward the pitch factor to the node's `pitchFactor` AudioParam.
  */
 
@@ -97,7 +97,11 @@ describe("phase-vocoder resurrection: pitch-shift wires the dead worklet into th
     await playback.setPitchShift(1.5);
 
     expect(inspectPlayback(playback)._effectChain.nodes).toContain(fakeNode);
-    expectPath(playback.source!, [fakeNode, playback.panner!], playback.outputNode);
+    expectPath(
+      playback.source!,
+      [fakeNode, playback.gainNode!, playback.panner!, playback._sendTap],
+      playback.outputNode,
+    );
   });
 
   it("forwards the pitch factor to the node's pitchFactor AudioParam", async () => {
@@ -133,7 +137,11 @@ describe("phase-vocoder resurrection: pitch-shift wires the dead worklet into th
     playback.addFilter(filter as unknown as Parameters<typeof playback.addFilter>[0]);
 
     expect(inspectPlayback(playback)._effectChain.nodes).toContain(fakeNode);
-    expectPath(playback.source!, [filter, fakeNode, playback.panner!], playback.outputNode);
+    expectPath(
+      playback.source!,
+      [filter, fakeNode, playback.gainNode!, playback.panner!, playback._sendTap],
+      playback.outputNode,
+    );
     expect(fakeNode.connect).toHaveBeenCalledTimes(pitchConnectCount);
   });
 
@@ -161,7 +169,7 @@ describe("phase-vocoder resurrection: pitch-shift wires the dead worklet into th
     expect(fakeNode.disconnect).toHaveBeenCalled();
     expect(inspectPlayback(playback)._effectChain.nodes).not.toContain(fakeNode);
     expect(playback.pitchShift).toBe(1);
-    expectPath(playback.source!, [playback.panner!], playback.outputNode);
+    expectPath(playback.source!, [playback.gainNode!, playback.panner!, playback._sendTap], playback.outputNode);
   });
 
   it("Sound.setPitchShift rejects invalid factors (0/NaN/negative) WITHOUT storing them", async () => {

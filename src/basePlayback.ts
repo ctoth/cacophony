@@ -172,7 +172,23 @@ export abstract class BasePlayback extends /* @__PURE__ */ PannerMixin(/* @__PUR
     super.setPanType(panType, audioContext);
     if (this.panner === previousPanner || !this.panner || !this.source || !this.gainNode) return;
     this.setEffectChainEndpoints(this.source, this.panner);
-    this.panner.connect(this.gainNode);
+    this.panner.connect(this.pannerDestination);
+  }
+
+  /** The node the panner feeds; the volume node unless a subclass places volume earlier. */
+  protected get pannerDestination(): AudioNode {
+    return this.gainNode!;
+  }
+
+  /** The full output of this playback: every consumer that hears the voice connects here. */
+  abstract get outputNode(): GainNode;
+
+  /**
+   * @internal The node aux sends connect from. Defaults to {@link outputNode};
+   * a playback with early reflections taps its direct path only.
+   */
+  get _sendTap(): AudioNode {
+    return this.outputNode;
   }
 
   abstract play(options?: PlayOptions): [this];

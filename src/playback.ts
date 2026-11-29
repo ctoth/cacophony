@@ -85,6 +85,16 @@ export class Playback extends BasePlayback implements BaseSound {
   private _bandStage?: BandGainStage;
   private _bandGains: readonly number[] = UNITY_BAND_GAINS;
   private _reflections?: Reflections;
+  /** The node the volume node currently feeds (reflection fan-out, band stage or panner). */
+  private _volumeTarget?: AudioNode;
+  /**
+   * Unity node after the direct panner: the voice's direct path after effects,
+   * volume, fades, band stage and panning, without early-reflection images.
+   * Aux sends tap here. It outlives panner replacement and reflection changes.
+   */
+  private _directTap?: GainNode;
+  /** Unity sum of the direct path and the reflection images: {@link outputNode}. */
+  private _output?: GainNode;
   /**
    * Active linear playback-rate ramp on the render clock (seconds). Before
    * `start` the rate is `from`, after `end` it is `to`. The source position is
@@ -113,8 +123,23 @@ export class Playback extends BasePlayback implements BaseSound {
     }
     this.setupSourceNode(source);
     this.setGainNode(gainNode);
+    this._output = this.context.createGain();
+    this._directTap = this.context.createGain();
+    this._directTap.connect(this._output);
     this.setEffectChainEndpoints(this.source, this.panner!);
-    this.panner!.connect(this.gainNode!);
+    this.panner!.connect(this._directTap);
+  }
+
+  protected override get pannerDestination(): AudioNode {
+    return this._directTap!;
+  }
+
+  /** @internal Aux sends carry the direct path only; reflection images are heard dry. */
+  override get _sendTap(): AudioNode {
+    if (!this._directTap) {
+      throw new Error("Cannot access the send tap of a playback that has been cleaned up");
+    }
+    return this._directTap;
   }
 
   private setupSourceNode(source: SourceNode) {
@@ -184,7 +209,8 @@ export class Playback extends BasePlayback implements BaseSound {
    * band stage and panner, then passes a delay, a band cascade (the same design
    * as {@link setBandGains}, with `gain` as an extra broadband factor) and its
    * own panner, and joins the voice's output, so volume and fades apply to it.
-   * The image panner only pans: it applies no distance attenuation (the caller's
+   * Aux sends carry the voice's direct path only: images are heard dry at the
+   * output and never reach a send. The image panner only pans: it applies no distance attenuation (the caller's
    * `gain` carries it). Image panners use the voice panner's panning model when
    * the voice is HRTF-panned and equal-power panning otherwise, chosen when the
    * stage is built.
@@ -211,23 +237,36 @@ export class Playback extends BasePlayback implements BaseSound {
     }
     if (!this._reflections) {
       const panningModel = this.panType === "HRTF" ? this.threeDOptions.panningModel : "equalpower";
-      this._reflections = new Reflections(this.context, this.gainNode!, panningModel);
+      this._reflections = new Reflections(this.context, this._output!, panningModel);
       this.setEffectChainEndpoints(this.source!, this.panner!);
     }
     this._reflections.setImages(validated, durationMs);
   }
 
+  /**
+   * Wires effects -> volume -> [reflection fan-out] -> [band stage] -> `output`
+   * (the panner). Volume sits ahead of the fan-out so it applies to the direct
+   * path and every image while the direct path stays separable for sends; the
+   * band stage, delays and panners are linear, so the order does not change
+   * the steady-state sound.
+   */
   protected override setEffectChainEndpoints(input: AudioNode, output: AudioNode): void {
-    let chainOutput = output;
+    let next = output;
     if (this._bandStage) {
       this._bandStage.setOutput(output);
-      chainOutput = this._bandStage.input;
+      next = this._bandStage.input;
     }
     if (this._reflections) {
-      this._reflections.setDirect(chainOutput);
-      chainOutput = this._reflections.input;
+      this._reflections.setDirect(next);
+      next = this._reflections.input;
     }
-    super.setEffectChainEndpoints(this._mediaPreparationGate ?? input, chainOutput);
+    const volume = this.gainNode!;
+    if (this._volumeTarget !== next) {
+      if (this._volumeTarget) volume.disconnect(this._volumeTarget);
+      volume.connect(next);
+      this._volumeTarget = next;
+    }
+    super.setEffectChainEndpoints(this._mediaPreparationGate ?? input, volume);
   }
 
   /**
@@ -1025,6 +1064,11 @@ export class Playback extends BasePlayback implements BaseSound {
     this._bandStage = undefined;
     this._reflections?.destroy();
     this._reflections = undefined;
+    this._volumeTarget = undefined;
+    this._directTap?.disconnect();
+    this._directTap = undefined;
+    this._output?.disconnect();
+    this._output = undefined;
   }
 
   private assertNotCleanedUp(): void {
@@ -1172,7 +1216,7 @@ export class Playback extends BasePlayback implements BaseSound {
    *
    * On first use (factor !== 1) the phase-vocoder AudioWorkletNode is built and
    * added as an ordinary entry at the tail of the pre-panner effect chain:
-   * source → [filters] → phase vocoder → panner → gainNode. The factor is
+   * source → [filters] → phase vocoder → gainNode → panner → output. The factor is
    * forwarded to the node's `pitchFactor` AudioParam (1 = no shift, 2 = +1
    * octave, 0.5 = -1 octave).
    *
@@ -1231,11 +1275,12 @@ export class Playback extends BasePlayback implements BaseSound {
   }
 
   /**
-   * Gets the output node of this playback's audio graph.
+   * Gets the output node of this playback's audio graph: the full voice, the
+   * direct path summed with any early-reflection images, after volume and fades.
    * This is the final node in the internal chain before connection to destination.
    * Use this to manually wire the playback into custom audio graphs.
    *
-   * @returns {GainNode} The gain node that serves as the output of this playback.
+   * @returns {GainNode} The unity gain node that serves as the output of this playback.
    * @throws {Error} Throws an error if the playback has been cleaned up.
    *
    * @example
@@ -1245,10 +1290,10 @@ export class Playback extends BasePlayback implements BaseSound {
    * playback.connect(reverbNode).connect(context.destination);
    */
   get outputNode(): GainNode {
-    if (!this.gainNode) {
+    if (!this._output) {
       throw new Error("Cannot access output node of a playback that has been cleaned up");
     }
-    return this.gainNode;
+    return this._output;
   }
 
   /**
@@ -1308,7 +1353,6 @@ export class Playback extends BasePlayback implements BaseSound {
     validateSpatialOptions(overrides, panType);
     // we'll need to create a new gain node
     const gainNode = this.context.createGain();
-    gainNode.connect(this.origin._resolveRouteTargetNode());
     // clone the source node
     let source: SourceNode;
     if ("buffer" in this.source && this.source.buffer) {
@@ -1330,6 +1374,7 @@ export class Playback extends BasePlayback implements BaseSound {
     }
     const loopCount = overrides.loopCount !== undefined ? overrides.loopCount : this.loopCount;
     const clone = new Playback(this.origin, source, gainNode);
+    clone.outputNode.connect(this.origin._resolveRouteTargetNode());
 
     // Copy all relevant properties
     clone.loopCount = loopCount;

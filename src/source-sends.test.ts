@@ -26,7 +26,7 @@ describe("source send removal", () => {
       expectNotReachable(voice.outputNode, bus.input);
       expectNotReachable(gains[i]!, bus.input);
       expectPath(voice.outputNode, [], cacophony.master.input);
-      expectPath(voice.outputNode, [voice._sendGains.get(other)!], other.input);
+      expectPath(voice._sendTap, [voice._sendGains.get(other)!], other.input);
     }
     const [future] = sound.preplay();
     expect(future._sendGains.has(bus)).toBe(false);
@@ -39,7 +39,7 @@ describe("source send removal", () => {
       const gain = voice._sendGains.get(bus)!;
       expect(gain).not.toBe(gains[i]);
       expect(gain.gain.value).toBe(0.7);
-      expectPath(voice.outputNode, [gain], bus.input);
+      expectPath(voice._sendTap, [gain], bus.input);
     }
   });
 
@@ -103,7 +103,7 @@ describe("source send removal", () => {
     const gain = voice._sendGains.get(bus)!;
     bus.drainTo(target);
     expectNotReachable(voice.outputNode, gain);
-    expectPath(voice.outputNode, [voice._sendGains.get(target)!], target.input);
+    expectPath(voice._sendTap, [voice._sendGains.get(target)!], target.input);
   });
 });
 

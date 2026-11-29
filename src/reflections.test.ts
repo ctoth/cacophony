@@ -38,10 +38,10 @@ describe("per-playback early reflections", () => {
     const tap = gainFactory.mock.results[0]!.value;
     const delays = delayFactory.mock.results.map((r) => r.value);
     const panners = pannerFactory.mock.results.map((r) => r.value);
-    // Direct path is unchanged behind the tap.
+    // Volume precedes the fan-out; the direct path continues to the send tap.
     expectPath(
       voice.source!,
-      [effect, tap, directLevel, ...directFilters, voice.panner!, voice.outputNode],
+      [effect, voice.gainNode!, tap, directLevel, ...directFilters, voice.panner!, voice._sendTap, voice.outputNode],
       cacophony.master.input,
     );
     for (let i = 0; i < 2; i++) {
@@ -52,6 +52,7 @@ describe("per-playback early reflections", () => {
       // checks natively that image panners apply no distance attenuation.
       expect(panners[i].panningModel).toBe("HRTF");
       expectNotReachable(delays[i], voice.panner!);
+      expectNotReachable(delays[i], voice._sendTap);
     }
     expect(voice.reflections.map((r) => r.position[0])).toEqual([1, -1]);
     sound.cleanup();
@@ -99,7 +100,11 @@ describe("per-playback early reflections", () => {
     voice.setReflections([], 0);
     expect(voice.reflections).toEqual([]);
     expectNotReachable(voice.source!, delay);
-    expectPath(voice.source!, [voice.panner!, voice.outputNode], cacophony.master.input);
+    expectPath(
+      voice.source!,
+      [voice.gainNode!, voice.panner!, voice._sendTap, voice.outputNode],
+      cacophony.master.input,
+    );
     sound.cleanup();
   });
 
@@ -146,6 +151,33 @@ describe("per-playback early reflections", () => {
     expectReachable(voice.source!, voice.panner!);
     expectReachable(voice.panner!, voice.outputNode);
     sound.cleanup();
+  });
+
+  it("feeds aux sends the direct path only, through panner replacement and image rebuilds", async () => {
+    const { sound, voice, delayFactory, pannerFactory } = await prepare();
+    const bus = cacophony.createBus("reflections-send");
+    sound.routeTo(bus, 0.5);
+    const sendGain = voice._sendGains.get(bus)!;
+    voice.setReflections([image(1), image(-1)], 0);
+    const delays = delayFactory.mock.results.map((r) => r.value);
+    const panners = pannerFactory.mock.results.map((r) => r.value);
+    expectPath(voice.panner!, [voice._sendTap, sendGain], bus.input);
+    for (let i = 0; i < 2; i++) {
+      expectReachable(delays[i], cacophony.master.input);
+      expectNotReachable(delays[i], sendGain);
+      expectNotReachable(panners[i], bus.input);
+    }
+    voice.setPanType("stereo", audioContextMock);
+    voice.setReflections([image(1), image(2), image(3)], 0);
+    expectPath(voice.panner!, [voice._sendTap, sendGain], bus.input);
+    for (const delay of delayFactory.mock.results.slice(2).map((r) => r.value)) {
+      expectReachable(delay, voice.outputNode);
+      expectNotReachable(delay, bus.input);
+    }
+    voice.setReflections([], 0);
+    expectPath(voice.source!, [voice.gainNode!, voice.panner!, voice._sendTap, sendGain], bus.input);
+    sound.cleanup();
+    bus.destroy();
   });
 
   it("disconnects image nodes on cleanup and rejects later calls", async () => {

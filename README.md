@@ -132,7 +132,10 @@ voice.setReflections([]); // Remove them.
 Each image taps the voice after its effects and before its band stage and
 panner, then passes a delay (0 to `MAX_REFLECTION_DELAY`, 1 s), the same band
 cascade as `setBandGains` with `gain` as an extra broadband factor, and its own
-`PannerNode`, and joins the voice's output, so volume and fades apply. The image
+`PannerNode`, and joins the voice's output, so volume and fades apply. Aux sends
+(`routeTo(bus, gain)`) carry the direct path only: the images are heard dry and
+never feed a reverb bus, so a room reverb is driven by the direct sound, as a
+real room's reverberant field is driven by the source. The image
 panner applies no distance attenuation; `gain` carries it. Positions use the same
 frame as the listener and the voice. Image panners take the voice's panning
 model when it is HRTF-panned and equal-power panning otherwise. An update with
@@ -957,8 +960,9 @@ function draw() {
 
 ### Architecture Notes
 
-- **Internal chain**: `source → panner → [filters] → gainNode`
-- **outputNode** exposes the final `gainNode` in this chain
+- **Internal chain**: `source → [filters/effects] → gainNode (volume, fades) → [band stage] → panner → direct tap → output`; early-reflection images branch after `gainNode` and join `output`
+- **outputNode** exposes `output`, the full voice (direct sound and images)
+- Aux sends (`routeTo(bus, gain)`) tap the direct path after volume, fades, band stage and panner, without the images
 - Default routing: `outputNode → globalGainNode → destination`
 - Calling `disconnect()` breaks the default routing, allowing full manual control
 

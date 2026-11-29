@@ -87,6 +87,8 @@ export abstract class RoutableSource extends PlaybackContainer(FilterManager) im
    * playbacks start at `sendGain`. Prior automation is canceled and re-anchored.
    * Exponential ramps to zero approach 0.0001, then become exactly silent at
    * the endpoint. Ramps from zero or involving negative gains use linear interpolation.
+   * A send carries each playback's direct path after volume, fades, band gains
+   * and panning; a sound playback's early-reflection images are not sent.
    *
    * @throws RangeError for non-finite gain or negative/non-finite duration.
    * @throws TypeError when `options` is given without `sendGain`; primary routes do not ramp.
@@ -110,11 +112,11 @@ export abstract class RoutableSource extends PlaybackContainer(FilterManager) im
   removeSend(target: Bus | string): void {
     const bus = this._resolveBusArg(target);
     if (!this._sends.delete(bus)) return;
-    for (const playback of this.playbacks as Array<BasePlayback & { readonly outputNode: GainNode }>) {
+    for (const playback of this.playbacks as BasePlayback[]) {
       const sendGain = playback._sendGains.get(bus);
       if (!sendGain) continue;
       try {
-        playback.outputNode.disconnect(sendGain);
+        playback._sendTap.disconnect(sendGain);
       } catch {
         // A playback may already have been disconnected during cleanup.
       }
@@ -161,7 +163,7 @@ export abstract class RoutableSource extends PlaybackContainer(FilterManager) im
    * Establish every configured send on a newly created playback.
    */
   protected _wireRouteSends(playback: BasePlayback): void {
-    const outputNode = (playback as BasePlayback & { readonly outputNode: GainNode }).outputNode;
+    const sendTap = playback._sendTap;
     for (const [bus, gainValue] of this._sends) {
       if (bus.destroyed) {
         console.warn(`${this.constructor.name} has a send to destroyed bus '${bus.name ?? "<anonymous>"}'; skipping`);
@@ -169,7 +171,7 @@ export abstract class RoutableSource extends PlaybackContainer(FilterManager) im
       }
       const sendGain = this.context.createGain();
       sendGain.gain.value = gainValue;
-      outputNode.connect(sendGain);
+      sendTap.connect(sendGain);
       sendGain.connect(bus.input);
       playback._sendGains.set(bus, sendGain);
     }
@@ -213,7 +215,7 @@ export abstract class RoutableSource extends PlaybackContainer(FilterManager) im
     if (oldTargetNode === newTargetNode) {
       return;
     }
-    for (const playback of this.playbacks as Array<BasePlayback & { readonly outputNode: GainNode }>) {
+    for (const playback of this.playbacks as BasePlayback[]) {
       try {
         playback.outputNode.disconnect(oldTargetNode);
       } catch {
@@ -239,7 +241,7 @@ export abstract class RoutableSource extends PlaybackContainer(FilterManager) im
     this._sends.set(bus, gainValue);
     bus._registerRoutedSource(this);
     const now = this.context.currentTime;
-    for (const playback of this.playbacks as Array<BasePlayback & { readonly outputNode: GainNode }>) {
+    for (const playback of this.playbacks as BasePlayback[]) {
       const existing = playback._sendGains.get(bus);
       if (existing) {
         this._rampSend(existing, gainValue, now, duration, options?.type ?? "linear");
@@ -248,7 +250,7 @@ export abstract class RoutableSource extends PlaybackContainer(FilterManager) im
       const sendGain = this.context.createGain();
       sendGain.gain.value = gainValue;
       try {
-        playback.outputNode.connect(sendGain);
+        playback._sendTap.connect(sendGain);
       } catch {
         try {
           sendGain.disconnect();

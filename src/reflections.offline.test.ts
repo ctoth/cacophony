@@ -74,4 +74,45 @@ describe.skipIf(!nodeBackendAvailable)("early reflections native rendering", () 
       else expect(measured, `${frequency} Hz`).toBeLessThanOrEqual(-30);
     }
   });
+
+  it("feeds an aux send the direct path with volume applied and without the images", async () => {
+    const delaySamples = Math.round(0.01 * SAMPLE_RATE);
+    const image: ReflectionImage = { position: [0, 0, -1], delay: 0.01, gain: 0.5, bandGains: ONES };
+    async function renderSend(viaSend: boolean) {
+      const length = SAMPLE_RATE / 10;
+      const { cacophony, context } = await createOfflineNodeCacophony({
+        length,
+        numberOfChannels: 2,
+        sampleRate: SAMPLE_RATE,
+        quiet: true,
+      });
+      const buffer = context.createBuffer(1, length, SAMPLE_RATE);
+      buffer.getChannelData(0)[0] = 1;
+      const sound = await cacophony.createSound(buffer, "buffer", "HRTF");
+      if (viaSend) {
+        // Silence the primary route; only the send reaches the destination.
+        const dry = cacophony.createBus();
+        dry.disconnect(cacophony.master);
+        sound.routeTo(dry);
+        sound.routeTo(cacophony.createBus(), 1);
+      }
+      const [voice] = sound.preplay();
+      voice.threeDOptions = { panningModel: "equalpower" };
+      voice.position = [0, 0, -1];
+      voice.volume = 0.5;
+      voice.setReflections([image], 0);
+      voice.play();
+      const out = (await context.startRendering()).getChannelData(0);
+      sound.cleanup();
+      return out;
+    }
+    const primary = await renderSend(false);
+    const send = await renderSend(true);
+    // The primary output carries the direct sound and the image, both at the voice volume.
+    expect(Math.abs(primary[0]!)).toBeGreaterThan(0.1);
+    expect(primary[delaySamples]! / primary[0]!).toBeCloseTo(0.5, 3);
+    // The send carries the same direct sound and nothing at the image's delay.
+    expect(send[0]!).toBeCloseTo(primary[0]!, 6);
+    expect(Math.max(...send.slice(1).map(Math.abs))).toBeLessThan(1e-6);
+  });
 });

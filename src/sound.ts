@@ -263,12 +263,12 @@ export class Sound extends RoutableSource implements BaseSound {
       // — which is structurally `globalGainNode`. A destroyed bus falls back
       // to master with a warning.
       const primaryTargetNode = this._resolveRouteTargetNode();
-      gainNode.connect(primaryTargetNode);
       const playback = new Playback(this, source, gainNode);
       createdPlayback = playback;
+      playback.outputNode.connect(primaryTargetNode);
       this._preparePlayback(playback);
       this._holdings.sources.push(source);
-      this._holdings.gainNodes.push(gainNode);
+      this._holdings.gainNodes.push(gainNode, playback.outputNode);
       if ("mediaElement" in source && source.mediaElement) {
         this._holdings.mediaElements.push(source.mediaElement);
       }
@@ -339,7 +339,10 @@ export class Sound extends RoutableSource implements BaseSound {
   private _detachPlaybackOutput(playback: Playback): void {
     if (!playback.source) return;
     playback.outputNode.disconnect();
-    for (const sendGain of playback._sendGains.values()) sendGain.disconnect();
+    for (const sendGain of playback._sendGains.values()) {
+      playback._sendTap.disconnect(sendGain);
+      sendGain.disconnect();
+    }
     playback._sendGains.clear();
   }
 
