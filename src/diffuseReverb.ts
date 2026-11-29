@@ -14,7 +14,8 @@
  * are decorrelated):
  *   1. Gaussian white noise from a fixed seed (mulberry32 + Box-Muller), so the
  *      response is the same on every build.
- *   2. An octave filter bank whose eight bands sum exactly to the input: in the
+ *   2. Per band, the noise times that band's decay envelope (step 3), then an
+ *      octave filter bank whose eight bands sum exactly to the input: in the
  *      frequency domain each band is a real, zero-phase weight, the weights a
  *      partition of unity (they add to 1 at every frequency), with a
  *      raised-cosine crossover {@link DIFFUSE_CROSSOVER_WIDTH} wide centred on
@@ -60,12 +61,13 @@ export const DIFFUSE_MAX_LENGTH = MAX_DECAY_TIME;
 
 /**
  * Width of each crossover between adjacent bands, in octaves: the band weights
- * cross from 1 to 0 over this span around the band edge. Wide enough that the
- * decay time changes smoothly across a sixth of an octave either side of the
- * edge, narrow enough that two thirds of every octave decays at its own T60
- * alone.
+ * cross from 1 to 0 over this span around the band edge. Narrow, so a band
+ * whose neighbour decays far more slowly keeps its own decay (a third of an
+ * octave let the Bathroom's 250 Hz band, 0.459 s, lengthen the 125 Hz band's
+ * 0.177 s by 12 to 120%); still several FFT bins wide at the lowest edge for
+ * any response over 0.1 s, so the weights stay smooth.
  */
-export const DIFFUSE_CROSSOVER_WIDTH = 1 / 3;
+export const DIFFUSE_CROSSOVER_WIDTH = 1 / 12;
 
 /** Default seed of channel 0's noise. */
 const DIFFUSE_SEED = 0x2f6b9d13;
@@ -187,7 +189,9 @@ export function generateDiffuseImpulse(
   seed = DIFFUSE_SEED,
 ): Float32Array[] {
   const length = diffuseImpulseLength(decayTimes, sampleRate);
-  const size = Math.max(4, 2 ** Math.ceil(Math.log2(length)));
+  // Zero-padded to twice the length, so a zero-phase band's spread before
+  // t = 0 lands past the response and nothing wraps into it.
+  const size = Math.max(4, 2 ** Math.ceil(Math.log2(2 * length)));
   const fft = new FFT(size);
   const weights = octaveBandWeights(size, sampleRate);
   const shares = bandShares(weights, size);
@@ -195,43 +199,57 @@ export function generateDiffuseImpulse(
     return fdnDefaultEnergy(clampDecay(decayTimes[b])) * shares[b];
   });
   const ramp = Math.max(1, Math.round(DIFFUSE_ONSET_RAMP * sampleRate));
+  const input = new Float64Array(size);
   const spectrum = new Float64Array(2 * size);
-  const filtered = new Float64Array(2 * size);
   const time = new Float64Array(2 * size);
   const result: Float32Array[] = [];
   for (let channel = 0; channel < channels; channel++) {
-    // The noise is circular over `size` samples, so every band is stationary from the first sample.
-    fft.realTransform(spectrum, gaussianNoise(size, seed + channel));
-    fft.completeSpectrum(spectrum);
+    const noise = gaussianNoise(length, seed + channel);
     const gains = new Float64Array(OCTAVE_BAND_COUNT);
+    // Each band: the noise under that band's decay envelope, THEN the band's
+    // zero-phase weight. Filtering after the envelope keeps every band inside
+    // its own weight: an envelope applied after the filter widens the band by
+    // the envelope's bandwidth, and a slow band so widened lengthens a fast
+    // neighbour's decay (the Living Room's 125 Hz band, 0.159 s beside 0.279 s,
+    // measured 25% long).
     const shaped = weights.map((w, b) => {
-      for (let k = 0; k < size; k++) {
-        const g = w[k <= size / 2 ? k : size - k];
-        filtered[2 * k] = spectrum[2 * k] * g;
-        filtered[2 * k + 1] = spectrum[2 * k + 1] * g;
-      }
-      fft.inverseTransform(time, filtered);
-      const band = new Float64Array(length);
-      const step = 10 ** (-3 / (sampleRate * clampDecay(decayTimes[b]))); // amplitude ratio per sample: −60 dB over T60
+      const step = 10 ** (-3 / (sampleRate * clampDecay(decayTimes[b]))); // amplitude ratio per sample: -60 dB over T60
       let envelope = 1;
-      let energy = 0;
+      input.fill(0);
       for (let n = 0; n < length; n++) {
         const onset = n < ramp ? 0.5 - 0.5 * Math.cos((Math.PI * n) / ramp) : 1;
-        band[n] = time[2 * n] * envelope * onset;
-        energy += band[n] * band[n];
+        input[n] = noise[n] * envelope * onset;
         envelope *= step;
+      }
+      fft.realTransform(spectrum, input);
+      fft.completeSpectrum(spectrum);
+      for (let k = 0; k < size; k++) {
+        const g = w[k <= size / 2 ? k : size - k];
+        spectrum[2 * k] *= g;
+        spectrum[2 * k + 1] *= g;
+      }
+      fft.inverseTransform(time, spectrum);
+      const band = new Float64Array(length);
+      let energy = 0;
+      for (let n = 0; n < length; n++) {
+        band[n] = time[2 * n];
+        energy += band[n] * band[n];
       }
       gains[b] = energy > 0 ? Math.sqrt(target[b] / energy) : 0;
       return band;
     });
+    // Adjacent bands overlap in the crossovers: measure the sum in each band
+    // (Parseval, the same weights) and correct each gain toward its target.
     for (let pass = 0; pass < 2; pass++) {
-      fft.realTransform(filtered, mixBands(shaped, gains, size));
-      fft.completeSpectrum(filtered);
-      bandEnergies(filtered, weights, size).forEach((energy, b) => {
+      input.fill(0);
+      input.set(mixBands(shaped, gains, length));
+      fft.realTransform(spectrum, input);
+      fft.completeSpectrum(spectrum);
+      bandEnergies(spectrum, weights, size).forEach((energy, b) => {
         if (energy > 0) gains[b] *= Math.sqrt(target[b] / energy);
       });
     }
-    result.push(Float32Array.from(mixBands(shaped, gains, size).subarray(0, length)));
+    result.push(Float32Array.from(mixBands(shaped, gains, length)));
   }
   return result;
 }

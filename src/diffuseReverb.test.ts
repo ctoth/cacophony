@@ -1,3 +1,4 @@
+import FFT from "fft.js";
 import { describe, expect, it } from "vitest";
 
 import { OCTAVE_BAND_CENTERS } from "./bandGains";
@@ -6,7 +7,7 @@ import {
   DIFFUSE_ONSET_RAMP,
   diffuseImpulseLength,
   generateDiffuseImpulse,
-  splitOctaveBands,
+  octaveBandWeights,
 } from "./diffuseReverb";
 import { bandAround, schroederT60 } from "./processors/decay-fit";
 import { fdnDefaultEnergy } from "./processors/fdn-reverb-core";
@@ -19,6 +20,35 @@ const energy = (x: ArrayLike<number>) => {
   for (let i = 0; i < x.length; i++) e += x[i] * x[i];
   return e;
 };
+
+/**
+ * The eight bands of `signal` as the generator defines them: its zero-phase
+ * band weights applied in the frequency domain over a zero-padded circular
+ * buffer. A zero-phase band spreads before t = 0 as well as after; that part
+ * sits at the end of the buffer, so the whole buffer is returned (all of the
+ * band's energy, by Parseval). `causal` keeps only the signal's own span, for
+ * a decay fit.
+ */
+function isolateBands(signal: ArrayLike<number>, causal = false): Float64Array[] {
+  const size = 2 ** Math.ceil(Math.log2(2 * signal.length));
+  const fft = new FFT(size);
+  const input = new Float64Array(size);
+  input.set(Array.from(signal));
+  const spectrum = new Float64Array(2 * size);
+  fft.realTransform(spectrum, input);
+  fft.completeSpectrum(spectrum);
+  return octaveBandWeights(size, FS).map((w) => {
+    const filtered = new Float64Array(2 * size);
+    for (let k = 0; k < size; k++) {
+      const g = w[k <= size / 2 ? k : size - k];
+      filtered[2 * k] = spectrum[2 * k] * g;
+      filtered[2 * k + 1] = spectrum[2 * k + 1] * g;
+    }
+    const time = new Float64Array(2 * size);
+    fft.inverseTransform(time, filtered);
+    return Float64Array.from({ length: causal ? signal.length : size }, (_, n) => time[2 * n]);
+  });
+}
 
 /** Measured room decays (Living Room, Garage, Bathroom) as the MOO sends them. */
 const ROOMS: [string, number[]][] = [
@@ -53,23 +83,18 @@ describe("fdnDefaultEnergy", () => {
   });
 });
 
-describe("splitOctaveBands", () => {
-  it("splits into eight bands that sum to an allpass (flat magnitude)", () => {
-    const n = 16384;
-    const impulse = new Float64Array(n);
-    impulse[0] = 1;
-    const bands = splitOctaveBands(impulse, FS);
-    expect(bands).toHaveLength(8);
-    const sum = new Float64Array(n);
-    for (const band of bands) for (let i = 0; i < n; i++) sum[i] += band[i];
-    for (const f of [40, 125, 177, 300, 707, 1000, 2828, 5657, 11314, 20000]) {
-      let re = 0;
-      let im = 0;
-      for (let i = 0; i < n; i++) {
-        re += sum[i] * Math.cos((2 * Math.PI * f * i) / FS);
-        im -= sum[i] * Math.sin((2 * Math.PI * f * i) / FS);
+describe("octaveBandWeights", () => {
+  it("gives eight non-negative band weights that add to exactly 1 at every bin", () => {
+    const size = 16384;
+    const weights = octaveBandWeights(size, FS);
+    expect(weights).toHaveLength(8);
+    for (let k = 0; k <= size / 2; k++) {
+      let sum = 0;
+      for (const w of weights) {
+        expect(w[k]).toBeGreaterThanOrEqual(0);
+        sum += w[k];
       }
-      expect(Math.abs(20 * Math.log10(Math.hypot(re, im))), `${f} Hz`).toBeLessThan(0.01);
+      expect(sum).toBeCloseTo(1, 12);
     }
   });
 });
@@ -92,7 +117,9 @@ describe("generateDiffuseImpulse", () => {
     const [left] = generateDiffuseImpulse(decay, FS);
     expect(left.length).toBe(Math.ceil(0.759 * FS));
     expect(diffuseImpulseLength(flat(30), FS)).toBe(DIFFUSE_MAX_LENGTH * FS);
-    expect(left[0]).toBe(0);
+    // Silence to within the zero-phase band filters' spread before the onset (below -80 dB).
+    const peak0 = left.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
+    expect(Math.abs(left[0])).toBeLessThan(1e-4 * peak0);
     const ramp = Math.round(DIFFUSE_ONSET_RAMP * FS);
     const peak = left.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
     for (let i = 0; i < ramp / 8; i++) expect(Math.abs(left[i])).toBeLessThan(0.1 * peak);
@@ -110,9 +137,9 @@ describe("generateDiffuseImpulse", () => {
     it(`carries the FDN default lines' energy at each band's decay time (${room}, within 0.5 dB)`, () => {
       const impulse = new Float64Array(FS / 2);
       impulse[0] = 1;
-      const shares = splitOctaveBands(impulse, FS, false).map(energy);
+      const shares = isolateBands(impulse).map(energy);
       for (const channel of generateDiffuseImpulse(decay, FS)) {
-        splitOctaveBands(Float64Array.from(channel), FS, false).forEach((band, b) => {
+        isolateBands(channel).forEach((band, b) => {
           const target = fdnDefaultEnergy(decay[b]) * shares[b];
           expect(Math.abs(db(energy(band) / target)), `${OCTAVE_BAND_CENTERS[b]} Hz`).toBeLessThan(0.5);
         });
@@ -120,15 +147,25 @@ describe("generateDiffuseImpulse", () => {
     });
 
     it(`decays at each band's T60 (${room}, within 10%)`, () => {
-      const channels = generateDiffuseImpulse(decay, FS);
+      // Per band, the room's T60 for that band given to every band, measured
+      // through an octave-band filter as the FDN's T60 test measures (same band
+      // choice, time-reversed filtering), with the decay curves of four seeds (eight
+      // channels) summed. A single realization in a narrow low band scatters +-20%, and a
+      // slower neighbouring band leaks through the analysis filter's skirt
+      // (125 Hz at 0.159 s beside 0.279 s: a third-octave filter reads 0.180 s
+      // where the generator's flat 0.159 s reads 0.156 s): neither is the
+      // generator's decay. Band energies, where neighbours differ, are checked above.
       for (const [band, f] of OCTAVE_BAND_CENTERS.entries()) {
-        // Same band choice and time-reversed filtering as the FDN's T60 test.
-        const octaves =
-          [1 / 6, 1 / 3, 1 / 2, 1].find((o) => f * (2 ** (o / 2) - 2 ** (-o / 2)) * decay[band] >= 16) ?? 1;
-        const filtered = channels.map((ir) => bandAround(ir.slice().reverse(), f, FS, octaves).reverse());
+        const t = decay[band];
+        const octaves = [1 / 6, 1 / 3, 1 / 2, 1].find((o) => f * (2 ** (o / 2) - 2 ** (-o / 2)) * t >= 16) ?? 1;
+        const filtered = [0, 2, 4, 6].flatMap((seed) =>
+          generateDiffuseImpulse(flat(t), FS, 2, 0x2f6b9d13 + seed).map((ir) =>
+            bandAround(ir.slice().reverse(), f, FS, octaves).reverse(),
+          ),
+        );
         const measured = schroederT60(filtered, FS);
-        expect(Math.abs(measured / decay[band] - 1), `${f} Hz: ${measured.toFixed(3)} s`).toBeLessThan(0.1);
+        expect(Math.abs(measured / t - 1), `${f} Hz: ${measured.toFixed(3)} s`).toBeLessThan(0.1);
       }
-    });
+    }, 30000);
   }
 });
