@@ -16,7 +16,7 @@ validated when the effect is created or updated.</p>
 </div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">DiffuseReverbOptions</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#decaytimes">decayTimes</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#mindelay">minDelay</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#mix">mix</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#predelay">preDelay</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/2ed48c5be94f452d8c6239e2ea186ce7c3ab33dd/src/effects.ts#L512">src/effects.ts:512</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/0a08b69e0feba4ea0313c1f85386fca45bfe6bbb/src/effects.ts#L512">src/effects.ts:512</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -42,7 +42,7 @@ and carries the impulse energy of the FDN's default lines at that T60, so a
 send calibrated for <a href="../classes/FdnReverbEffect.html" class="tsd-kind-class">FdnReverbEffect</a> keeps its level.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/2ed48c5be94f452d8c6239e2ea186ce7c3ab33dd/src/effects.ts#L520">src/effects.ts:520</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/0a08b69e0feba4ea0313c1f85386fca45bfe6bbb/src/effects.ts#L520">src/effects.ts:520</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="mindelay"><code class="tsd-tag">Optional</code><span>min<wbr/>Delay</span><a href="#mindelay" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">minDelay</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
@@ -50,21 +50,21 @@ send calibrated for <a href="../classes/FdnReverbEffect.html" class="tsd-kind-cl
 0.001..0.1. Default 0.01285, the FDN default lines' shortest line.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/2ed48c5be94f452d8c6239e2ea186ce7c3ab33dd/src/effects.ts#L525">src/effects.ts:525</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/0a08b69e0feba4ea0313c1f85386fca45bfe6bbb/src/effects.ts#L525">src/effects.ts:525</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="mix"><code class="tsd-tag">Optional</code><span>mix</span><a href="#mix" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">mix</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>Wet/dry mix, 0..1: dry gain 1 − mix, wet gain mix. Default 1 (wet only, for a send bus).</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/2ed48c5be94f452d8c6239e2ea186ce7c3ab33dd/src/effects.ts#L529">src/effects.ts:529</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/0a08b69e0feba4ea0313c1f85386fca45bfe6bbb/src/effects.ts#L529">src/effects.ts:529</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="predelay"><code class="tsd-tag">Optional</code><span>pre<wbr/>Delay</span><a href="#predelay" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">preDelay</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>Pre-delay before the tail, in seconds, 0..1. Default 0. The tail starts <code>preDelay + minDelay</code> after the input.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/2ed48c5be94f452d8c6239e2ea186ce7c3ab33dd/src/effects.ts#L527">src/effects.ts:527</a></li></ul></aside></section></section></details></div>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/0a08b69e0feba4ea0313c1f85386fca45bfe6bbb/src/effects.ts#L527">src/effects.ts:527</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
