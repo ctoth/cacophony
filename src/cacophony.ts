@@ -21,6 +21,8 @@ import {
   BarberpoleEffect,
   type BarberpoleOptions,
   type CacophonyEffect,
+  DiffuseReverbEffect,
+  type DiffuseReverbOptions,
   DynamicsEffect,
   type DynamicsOptions,
   FdnReverbEffect,
@@ -1673,6 +1675,22 @@ export class Cacophony {
    */
   createFdnReverb(options: FdnReverbOptions = {}): FdnReverbEffect {
     return new FdnReverbEffect(this, options);
+  }
+
+  /**
+   * Creates a diffuse room reverb {@link CacophonyEffect}: a native
+   * ConvolverNode with a generated stereo impulse response whose late tail is
+   * decaying Gaussian noise in each octave band, each band decaying 60 dB in its
+   * T60 and carrying the {@link FdnReverbEffect} default lines' impulse energy at
+   * that T60 (so a send calibrated for the FDN keeps its level). The input is
+   * downmixed to mono as the FDN takes it; the two output channels use
+   * independent noise. Add it to a {@link Bus} via `bus.addFilter(effect)`;
+   * `effect.update(options)` changes a live reverb.
+   *
+   * @throws {RangeError} On out-of-range options (see {@link DiffuseReverbOptions}).
+   */
+  createDiffuseReverb(options: DiffuseReverbOptions = {}): DiffuseReverbEffect {
+    return new DiffuseReverbEffect(options);
   }
 
   /**
