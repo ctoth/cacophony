@@ -142,7 +142,6 @@ export class Playback extends BasePlayback implements BaseSound {
     this._output = this.context.createGain();
     this._directTap = this.context.createGain();
     this._directTap.connect(this._output);
-    this._sendNode = this.context.createGain();
     this.setEffectChainEndpoints(this.source, this.panner!);
     this.panner!.connect(this._directTap);
   }
@@ -157,9 +156,13 @@ export class Playback extends BasePlayback implements BaseSound {
    * send does not depend on the source's direction (`wireSendFeed`).
    */
   override get _sendTap(): AudioNode {
-    if (!this._sendNode) {
+    if (!this._directTap) {
       throw new Error("Cannot access the send tap of a playback that has been cleaned up");
     }
+    // Built on the first send only: a voice with no sends carries no send node.
+    // (A never-connected node disconnected at cleanup broke the node backend's
+    // offline render: src/reflections.offline.test.ts.)
+    this._sendNode ??= this.context.createGain();
     if (!this._sendFeedActive) {
       this._sendFeedActive = true;
       this.wireSendFeed();

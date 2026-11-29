@@ -17,6 +17,11 @@ someone upgrading, not as a commit message. `npm version` stamps the release; se
 
 ## [Unreleased]
 
+## [0.42.1] - 2026-11-29
+
+### Fixed
+- A voice with no aux sends no longer creates a send node. In 0.42.0 every voice created one and disconnected it at cleanup; in the Node backend that broke an offline render read after cleanup (a crash on Windows, a silent buffer on Linux). 0.42.0 was tagged but never published to npm for this reason.
+
 ## [0.42.0] - 2026-11-29
 
 ### ⚠ Breaking
@@ -1495,7 +1500,8 @@ _0.1.0–0.1.2 were published to npm but not tagged; this block covers everythin
 - Sounds loaded from URLs are cached with the browser Cache API (`CacheManager`), and concurrent loads of the same URL are de-duplicated.
 - `Playback.fadeIn()` and `Playback.fadeOut()` with `'linear'` or `'exponential'` fades.
 
-[Unreleased]: https://github.com/ctoth/cacophony/compare/v0.42.0...HEAD
+[Unreleased]: https://github.com/ctoth/cacophony/compare/v0.42.1...HEAD
+[0.42.1]: https://github.com/ctoth/cacophony/compare/v0.42.0...v0.42.1
 [0.42.0]: https://github.com/ctoth/cacophony/compare/v0.41.0...v0.42.0
 [0.41.0]: https://github.com/ctoth/cacophony/compare/v0.40.0...v0.41.0
 [0.40.0]: https://github.com/ctoth/cacophony/compare/v0.39.0...v0.40.0
