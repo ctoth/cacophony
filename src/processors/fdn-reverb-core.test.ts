@@ -4,6 +4,8 @@ import { biquadMagnitudeDb, OCTAVE_BAND_CENTERS } from "../bandGains";
 import {
   buildHadamardMatrix,
   buildVelvetNoise,
+  coprimeNear,
+  cyclicColumnShift,
   designLineAbsorption,
   FdnReverbBank,
   type FdnReverbParams,
@@ -64,6 +66,36 @@ function nonzeroTaps(buf: Float32Array, start: number, end: number, eps = 1e-7):
   for (let i = start; i < end; i++) if (Math.abs(buf[i]) > eps) count++;
   return count;
 }
+
+describe("minDelay line design", () => {
+  it("keeps the first target and makes every pair of lines coprime", () => {
+    const lines = coprimeNear([617, 769, 919, 1097, 1259, 1429, 1607, 1789].map((d) => (d * 325.44) / 617));
+    expect(lines[0]).toBe(325);
+    for (let i = 0; i < lines.length; i++) {
+      for (let j = i + 1; j < lines.length; j++) {
+        let [a, b] = [lines[i], lines[j]];
+        while (b) [a, b] = [b, a % b];
+        expect(a, `${lines[i]}, ${lines[j]}`).toBe(1);
+      }
+    }
+    expect(lines).toEqual([...lines].sort((x, y) => x - y));
+  });
+
+  it("shifts the Hadamard columns into a non-symmetric orthogonal matrix", () => {
+    const n = 8;
+    const u = cyclicColumnShift(buildHadamardMatrix(n), n);
+    let asymmetric = false;
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        let dot = 0;
+        for (let k = 0; k < n; k++) dot += u[k * n + i] * u[k * n + j];
+        expect(dot).toBeCloseTo(i === j ? 1 : 0, 6);
+        if (Math.abs(u[i * n + j] - u[j * n + i]) > 1e-6) asymmetric = true;
+      }
+    }
+    expect(asymmetric).toBe(true);
+  });
+});
 
 describe("buildHadamardMatrix — lossless feedback matrix (Schlecht 2019 §III, degree-0 paraunitary)", () => {
   it("unit: produces ±1/√N entries for N=4 and N=8", () => {
@@ -474,13 +506,16 @@ describe("Per-band decay (Schlecht & Habets 2017 per-line absorption)", () => {
     ["flat 0.4 s", flat(0.4)],
   ];
 
-  for (const [name, decayTimes] of PROFILES) {
+  for (const [name, decayTimes, minDelay] of [
+    ...PROFILES.map(([n, d]) => [n, d, undefined] as const),
+    ...PROFILES.map(([n, d]) => [`${n}, minDelay 6.78 ms`, d, 0.00678] as const),
+  ]) {
     it(`measured T60 per band is within 10% of the request (${name})`, () => {
       // Four output channels: the bank's cores differ in their line lengths and
       // velvet sequences, so their modes differ. Summing their band energies is
       // an ensemble average; a single response at 125 Hz holds only a handful of
       // modes per third octave, and its fitted T60 scatters by ±15% at short decays.
-      const bank = new FdnReverbBank(FS, (channel) => makeRng(21 + channel));
+      const bank = new FdnReverbBank(FS, (channel) => makeRng(21 + channel), minDelay);
       const length = FS * 5;
       const impulse = new Float32Array(length);
       impulse[0] = 1;
@@ -501,6 +536,40 @@ describe("Per-band decay (Schlecht & Habets 2017 per-line absorption)", () => {
       }
     }, 30_000);
   }
+
+  /** Mean per-channel energy of a two-channel bank's unit-impulse response (mix 1, diffusion 0.5). */
+  function bankEnergy(t60: number, seed: number, minDelay?: number): number {
+    const bank = new FdnReverbBank(FS, (channel) => makeRng(seed * 31 + channel), minDelay);
+    const length = Math.round(FS * Math.max(1, 1.6 * t60));
+    const impulse = new Float32Array(length);
+    impulse[0] = 1;
+    const outputs = [new Float32Array(length), new Float32Array(length)];
+    bank.process([impulse], outputs, { ...baseParams, decayTimes: flat(t60), diffusion: 0.5 });
+    return (energy(outputs[0]) + energy(outputs[1])) / 2;
+  }
+
+  it("keeps the default lines' energy within 0.5 dB at every decay time with minDelay (send calibration)", () => {
+    for (const t60 of [0.2, 0.5, 1, 2, 4, 8]) {
+      let reference = 0;
+      let scaled = 0;
+      for (let seed = 1; seed <= 3; seed++) {
+        reference += bankEnergy(t60, seed);
+        scaled += bankEnergy(t60, seed, 0.00678);
+      }
+      expect(Math.abs(10 * Math.log10(scaled / reference)), `${t60} s`).toBeLessThan(0.5);
+    }
+  }, 60_000);
+
+  it("starts the reverberant output minDelay after the input", () => {
+    const bank = new FdnReverbBank(FS, (channel) => makeRng(5 + channel), 0.00678);
+    const impulse = new Float32Array(FS / 10);
+    impulse[0] = 1;
+    const outputs = [new Float32Array(FS / 10), new Float32Array(FS / 10)];
+    bank.process([impulse], outputs, { ...baseParams, decayTimes: flat(0.4), diffusion: 0 });
+    const first = outputs[0].findIndex((v) => v !== 0);
+    expect(first).toBe(Math.round(0.00678 * FS));
+    expect(outputs[1].findIndex((v) => v !== 0)).toBeGreaterThan(first);
+  });
 
   it("output energy at mix 1 is affine in a flat T60 (reverb-send calibration)", () => {
     // K(T) = Σ y² for a unit impulse, mix 1, diffusion 0.5. Each loop pass loses

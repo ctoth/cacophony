@@ -16,7 +16,7 @@
 
 import { OCTAVE_BAND_CENTERS, OCTAVE_BAND_COUNT } from "./bandGains";
 import type { AudioBuffer, AudioNode, AudioParam, AudioWorkletNode, BaseContext, BiquadFilterNode } from "./context";
-import { fdnDecayParamName } from "./processors/fdn-reverb-core";
+import { fdnDecayParamName, validateFdnMinDelay } from "./processors/fdn-reverb-core";
 import type { WorkletModule } from "./worklets";
 import { WORKLETS } from "./worklets";
 
@@ -439,6 +439,16 @@ export interface FdnReverbOptions {
   diffusion?: number;
   /** Wet/dry mix (0..1); 0 = dry, 1 = wet. Default 0.3. */
   mix?: number;
+  /**
+   * Length of the shortest delay line in seconds, 0.001..0.1; fixed when the
+   * effect is built. The first reverberant output arrives `preDelay + minDelay`
+   * after the input. Every line is scaled by the same factor and kept pairwise
+   * coprime, and the output is corrected per octave band so the impulse energy
+   * at mix 1 stays that of the default lines at the same `decayTimes`, so a send
+   * calibrated for the default lines keeps its level. Default: the built-in
+   * lines, whose shortest is 617 samples at 48 kHz (12.85 ms).
+   */
+  minDelay?: number;
 }
 
 /**
@@ -452,7 +462,8 @@ export interface FdnReverbOptions {
  */
 export class FdnReverbEffect extends WorkletEffect<FdnReverbOptions> {
   /**
-   * @throws {RangeError} If `decayTimes` is not exactly eight finite values in 0.001..20 seconds.
+   * @throws {RangeError} If `decayTimes` is not exactly eight finite values in 0.001..20 seconds,
+   *   or `minDelay` is not finite and within 0.001..0.1 seconds.
    */
   constructor(host: WorkletEffectHost, options: FdnReverbOptions = {}) {
     if (options.decayTimes !== undefined) {
@@ -465,12 +476,20 @@ export class FdnReverbEffect extends WorkletEffect<FdnReverbOptions> {
         throw new RangeError(`FDN reverb decayTimes must be ${OCTAVE_BAND_COUNT} finite values in 0.001..20 seconds`);
       }
     }
-    super(host, WORKLETS.fdnReverb, options, STEREO_TAIL_NODE_OPTIONS);
+    if (options.minDelay !== undefined) validateFdnMinDelay(options.minDelay);
+    super(
+      host,
+      WORKLETS.fdnReverb,
+      options,
+      options.minDelay === undefined
+        ? STEREO_TAIL_NODE_OPTIONS
+        : { ...STEREO_TAIL_NODE_OPTIONS, processorOptions: { minDelay: options.minDelay } },
+    );
   }
 
-  /** Spread `decayTimes` over the worklet's per-band AudioParams (decayTime125 … decayTime16000). */
+  /** Spread `decayTimes` over the worklet's per-band AudioParams (decayTime125 … decayTime16000); `minDelay` goes to processorOptions. */
   protected override toParameterData(options: FdnReverbOptions): Record<string, number> {
-    const { decayTimes, ...rest } = options;
+    const { decayTimes, minDelay: _minDelay, ...rest } = options;
     const data: Record<string, number> = { ...rest };
     decayTimes?.forEach((t, band) => {
       data[fdnDecayParamName(OCTAVE_BAND_CENTERS[band])] = t;
