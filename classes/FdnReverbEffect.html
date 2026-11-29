@@ -19,14 +19,14 @@ worklet module on the supplied context, then constructs the node with the
 supplied <a href="../interfaces/FdnReverbOptions.html" class="tsd-kind-interface">FdnReverbOptions</a> as <code>parameterData</code>. Honors the
 cross-context contract (builds against the bus's context, not the host's own).</p>
 </div></section>
-<section class="tsd-panel tsd-hierarchy" data-refl="1548">
+<section class="tsd-panel tsd-hierarchy" data-refl="1549">
 <h4>Hierarchy</h4>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-signature-type">WorkletEffect</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/FdnReverbOptions.html" class="tsd-signature-type tsd-kind-interface">FdnReverbOptions</a><span class="tsd-signature-symbol">&gt;</span>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">FdnReverbEffect</span></li></ul></li></ul></section><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/2232ccb86acadcdc4462b965214b1a07d0e0ba84/src/effects.ts#L453">src/effects.ts:453</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/50944e76d797986d309df56e03c8b62b19bcf9b7/src/effects.ts#L463">src/effects.ts:463</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -63,11 +63,12 @@ cross-context contract (builds against the bus's context, not the host's own).</
 <h4 class="tsd-returns-title">Returns <a href="" class="tsd-signature-type tsd-kind-class">FdnReverbEffect</a></h4>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-throws">
-<h4 class="tsd-anchor-link" id="throws">Throws<a href="#throws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>If <code>decayTimes</code> is not exactly eight finite values in 0.001..20 seconds.</p>
+<h4 class="tsd-anchor-link" id="throws">Throws<a href="#throws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>If <code>decayTimes</code> is not exactly eight finite values in 0.001..20 seconds,
+or <code>minDelay</code> is not finite and within 0.001..0.1 seconds.</p>
 </div></div><aside class="tsd-sources">
 <p>Overrides WorkletEffect&lt;FdnReverbOptions&gt;.constructor</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/2232ccb86acadcdc4462b965214b1a07d0e0ba84/src/effects.ts#L457">src/effects.ts:457</a></li></ul></aside></div></li></ul></section></section></details>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/50944e76d797986d309df56e03c8b62b19bcf9b7/src/effects.ts#L468">src/effects.ts:468</a></li></ul></aside></div></li></ul></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -76,13 +77,13 @@ cross-context contract (builds against the bus's context, not the host's own).</
 <div class="tsd-signature"><span class="tsd-kind-property">host</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">WorkletEffectHost</span></div><aside class="tsd-sources">
 <p>Inherited from WorkletEffect.host</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/2232ccb86acadcdc4462b965214b1a07d0e0ba84/src/effects.ts#L101">src/effects.ts:101</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/50944e76d797986d309df56e03c8b62b19bcf9b7/src/effects.ts#L101">src/effects.ts:101</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-protected tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="options"><code class="tsd-tag">Protected</code> <code class="tsd-tag">Readonly</code><span>options</span><a href="#options" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">options</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/FdnReverbOptions.html" class="tsd-signature-type tsd-kind-interface">FdnReverbOptions</a></div><aside class="tsd-sources">
 <p>Inherited from WorkletEffect.options</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/2232ccb86acadcdc4462b965214b1a07d0e0ba84/src/effects.ts#L103">src/effects.ts:103</a></li></ul></aside></section></section></details>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/50944e76d797986d309df56e03c8b62b19bcf9b7/src/effects.ts#L103">src/effects.ts:103</a></li></ul></aside></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="methods-1">Methods<a href="#methods-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -99,14 +100,14 @@ cross-context contract (builds against the bus's context, not the host's own).</
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/BuiltEffectGraph.html" class="tsd-signature-type tsd-kind-interface">BuiltEffectGraph</a><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <p>Inherited from WorkletEffect.build</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/2232ccb86acadcdc4462b965214b1a07d0e0ba84/src/effects.ts#L115">src/effects.ts:115</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/50944e76d797986d309df56e03c8b62b19bcf9b7/src/effects.ts#L115">src/effects.ts:115</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-protected">
 <h3 class="tsd-anchor-link" id="toparameterdata"><code class="tsd-tag">Protected</code><span>to<wbr/>Parameter<wbr/>Data</span><a href="#toparameterdata" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-protected">
 <li class="">
 <div class="tsd-signature tsd-anchor-link" id="toparameterdata-1"><span class="tsd-kind-call-signature">toParameterData</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">options</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/FdnReverbOptions.html" class="tsd-signature-type tsd-kind-interface">FdnReverbOptions</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">&gt;</span><a href="#toparameterdata-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
 <div class="tsd-description">
-<div class="tsd-comment tsd-typography"><p>Spread <code>decayTimes</code> over the worklet's per-band AudioParams (decayTime125 … decayTime16000).</p>
+<div class="tsd-comment tsd-typography"><p>Spread <code>decayTimes</code> over the worklet's per-band AudioParams (decayTime125 … decayTime16000); <code>minDelay</code> goes to processorOptions.</p>
 </div>
 <div class="tsd-parameters">
 <h4 class="tsd-parameters-title">Parameters</h4>
@@ -115,7 +116,7 @@ cross-context contract (builds against the bus's context, not the host's own).</
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <p>Overrides WorkletEffect.toParameterData</p>
 <ul>
-<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/2232ccb86acadcdc4462b965214b1a07d0e0ba84/src/effects.ts#L472">src/effects.ts:472</a></li></ul></aside></div></li></ul></section></section></details></div>
+<li>Defined in <a href="https://github.com/ctoth/cacophony/blob/50944e76d797986d309df56e03c8b62b19bcf9b7/src/effects.ts#L491">src/effects.ts:491</a></li></ul></aside></div></li></ul></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
