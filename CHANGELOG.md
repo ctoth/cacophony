@@ -17,6 +17,9 @@ someone upgrading, not as a commit message. `npm version` stamps the release; se
 
 ## [Unreleased]
 
+### Fixed
+- A voice with no aux sends no longer creates a send node. In 0.42.0 every voice created one and disconnected it at cleanup; in the Node backend that broke an offline render read after cleanup (a crash on Windows, a silent buffer on Linux). 0.42.0 was tagged but never published to npm for this reason.
+
 ## [0.42.0] - 2026-11-29
 
 ### ⚠ Breaking
