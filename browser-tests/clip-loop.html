@@ -15,8 +15,18 @@ async function changedRateCheck(mode) {
   const sound = await engine.createSound(buffer, "buffer", "stereo"), [voice] = sound.preplay();
   await context.audioWorklet.addModule("/browser-tests/clip-capture.js");
   const capture = new AudioWorkletNode(context, "clip-capture", { outputChannelCount: [2] }), left = [], right = [];
-  let captureFrame;
-  capture.port.onmessage = event => { captureFrame ??= event.data.frame; left.push(...event.data.left); right.push(...event.data.right); };
+  let firstAudibleFrame, endFrame;
+  capture.port.onmessage = ({ data }) => {
+    // A gap in the silent lead-in shifts indices in the concatenated samples.
+    // Locate each audible boundary on its own worklet block's render clock.
+    const last = data.right.findLastIndex(value => value > 0.1);
+    if (last >= 0) {
+      firstAudibleFrame ??= data.frame + data.right.findIndex(value => value > 0.1);
+      endFrame = data.frame + last + 1;
+    }
+    left.push(...data.left);
+    right.push(...data.right);
+  };
   capture.connect(context.destination); voice.disconnect(); voice.connect(capture);
   voice.setLoopRegion(0.25, 0.5); if (mode === "absolute-rate") voice.loop("infinite");
   let ended = 0, playEvents = 0; voice.on("ended", () => ended++); voice.on("play", () => playEvents++);
@@ -28,17 +38,17 @@ async function changedRateCheck(mode) {
     const until = context.currentTime + 1.5;
     while (context.currentTime < until) await new Promise(resolve => setTimeout(resolve, 20));
     const first = right.findIndex(value => value > 0.1), last = right.findLastIndex(value => value > 0.1);
-    const actualEnd = (captureFrame + last + 1) / rate;
+    const audibleFrames = endFrame - firstAudibleFrame;
     return { supported: true, interruptedSupported: true, ended, state: voice.state, playEvents,
       beforeSilent: left.slice(0, 256).every(value => Math.abs(value) < 1e-6) && right.slice(0, 256).every(value => Math.abs(value) < 1e-6),
       noSuffix: left.every(value => value >= -1e-6), prefix: Math.max(...left) > 0.1, loopAudible: first >= 0,
       afterSilent: left.slice(-256).every(value => Math.abs(value) < 1e-6) && right.slice(-256).every(value => Math.abs(value) < 1e-6),
-      continuous: first >= 0 && right.slice(first + 128, last - 128).every(value => value > 0.1),
+      continuous: first >= 0 && audibleFrames === last - first + 1 && right.slice(first + 128, last - 128).every(value => value > 0.1),
       // Main-thread currentTime can lag the render thread when a public rate
       // setter is applied. Measure clip0's known content interval directly;
       // the separate absolute end is measured against native render frames.
-      endErrorSeconds: mode === "absolute-rate" ? Math.abs(actualEnd - (start + 1)) : Math.abs((last - first + 1) / rate - 0.125),
-      minimumLeft: Math.min(...left), firstLoopFrame: first, lastLoopFrame: last,
+      endErrorSeconds: mode === "absolute-rate" ? Math.abs(endFrame / rate - (start + 1)) : Math.abs(audibleFrames / rate - 0.125),
+      minimumLeft: Math.min(...left), firstLoopFrame: first, lastLoopFrame: last, firstAudibleFrame, endFrame,
     };
   } finally { sound.cleanup(); capture.port.postMessage("stop"); capture.disconnect(); engine.dispose(); await context.close(); }
 }
