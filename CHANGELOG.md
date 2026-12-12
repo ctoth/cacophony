@@ -17,6 +17,8 @@ someone upgrading, not as a commit message. `npm version` stamps the release; se
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-12
+
 ### Added
 - `RuntimeOptions.idleSuspendMs` suspends a running real-time context after that many milliseconds with no voice playing, no wake hold held and no scheduled automation (fades, ramps, glides, smoothing) left to finish, so a page left open with nothing playing releases the platform audio stream and timers. Off by default. Every play, stream start and automation call wakes the context first, and concurrent wakes share one `resume()`. An idle suspension is separate from a user `pause()`: it never resumes over a pause, and visible-page recovery and gestures leave it to the next wake. A context that has never run is never idle-suspended.
 - `Cacophony.wake()`, `Cacophony.holdAwake(reason)` (returns its release function), `Cacophony.noteActivity()` (wake and restart the idle period for audio Cacophony cannot see, such as a third-party synth rendering into the context), `Cacophony.wakeHolds` and `Cacophony.idleSuspended`.
@@ -1507,7 +1509,8 @@ _0.1.0–0.1.2 were published to npm but not tagged; this block covers everythin
 - Sounds loaded from URLs are cached with the browser Cache API (`CacheManager`), and concurrent loads of the same URL are de-duplicated.
 - `Playback.fadeIn()` and `Playback.fadeOut()` with `'linear'` or `'exponential'` fades.
 
-[Unreleased]: https://github.com/ctoth/cacophony/compare/v0.42.1...HEAD
+[Unreleased]: https://github.com/ctoth/cacophony/compare/v0.43.0...HEAD
+[0.43.0]: https://github.com/ctoth/cacophony/compare/v0.42.1...v0.43.0
 [0.42.1]: https://github.com/ctoth/cacophony/compare/v0.42.0...v0.42.1
 [0.42.0]: https://github.com/ctoth/cacophony/compare/v0.41.0...v0.42.0
 [0.41.0]: https://github.com/ctoth/cacophony/compare/v0.40.0...v0.41.0
