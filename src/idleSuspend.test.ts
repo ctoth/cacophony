@@ -2,6 +2,7 @@ import { AudioContext } from "standardized-audio-context-mock";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Cacophony, type RuntimeOptions } from "./cacophony";
 import { mockCache } from "./setupTests";
+import { Sound } from "./sound";
 
 const IDLE_MS = 1000;
 
@@ -29,6 +30,27 @@ describe("idle suspend (idleSuspendMs)", () => {
     return instance;
   };
   const synthVoice = () => instance.createOscillator({ frequency: 440, type: "sine" }, "stereo");
+  const mediaVoice = () => {
+    const element = { currentTime: 0, play: vi.fn(async () => {}), pause: vi.fn(), load: vi.fn() };
+    Object.assign(context, {
+      createMediaElementSource: (mediaElement: HTMLMediaElement) => ({
+        mediaElement,
+        connect: vi.fn(),
+        disconnect: vi.fn(),
+      }),
+    });
+    const sound = new Sound(
+      "music",
+      undefined,
+      context as any,
+      context.createGain() as any,
+      "html",
+      "stereo",
+      instance,
+      element as any,
+    );
+    return { voice: sound.preplay()[0], element };
+  };
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -170,6 +192,96 @@ describe("idle suspend (idleSuspendMs)", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(instance.idleSuspended).toBe(false);
     expect(state).toBe("running");
+  });
+
+  it.each(["pause", "stop", "cleanup"] as const)("cancels a media start on %s during wake", async (action) => {
+    create();
+    await vi.advanceTimersByTimeAsync(IDLE_MS);
+    const { voice, element } = mediaVoice();
+    voice.play();
+    expect(element.play).not.toHaveBeenCalled();
+    voice[action]();
+    await vi.advanceTimersByTimeAsync(IDLE_MS);
+    expect(element.play).not.toHaveBeenCalled();
+    expect(instance.idleSuspended).toBe(true);
+  });
+
+  it("starts only the latest request when media is stopped and replayed during wake", async () => {
+    create();
+    await vi.advanceTimersByTimeAsync(IDLE_MS);
+    const { voice, element } = mediaVoice();
+    voice.play();
+    voice.stop();
+    voice.play();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(element.play).toHaveBeenCalledOnce();
+    expect(voice.isPlaying).toBe(true);
+  });
+
+  it.each(["before", "during"])("waits for a user resume when paused %s a media start", async (when) => {
+    create();
+    await vi.advanceTimersByTimeAsync(IDLE_MS);
+    const { voice, element } = mediaVoice();
+    if (when === "before") await instance.pause();
+    voice.play();
+    if (when === "during") await instance.pause();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(element.play).not.toHaveBeenCalled();
+    await instance.resume();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(element.play).toHaveBeenCalledOnce();
+  });
+
+  it("waits for the gesture after a rejected media wake", async () => {
+    create({ autoUnlock: true });
+    await vi.advanceTimersByTimeAsync(IDLE_MS);
+    resume.mockRejectedValueOnce(new Error("not allowed"));
+    const { voice, element } = mediaVoice();
+    voice.play();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(element.play).not.toHaveBeenCalled();
+    doc.body.dispatchEvent(new Event("click"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(element.play).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the context running until a pending media play settles", async () => {
+    create();
+    const { voice, element } = mediaVoice();
+    let reject!: (error: Error) => void;
+    element.play.mockImplementation(
+      () =>
+        new Promise<void>((_, fail) => {
+          reject = fail;
+        }),
+    );
+    voice.play();
+    await vi.advanceTimersByTimeAsync(2 * IDLE_MS);
+    expect(suspend).not.toHaveBeenCalled();
+    reject(new Error("could not load media"));
+    await vi.advanceTimersByTimeAsync(IDLE_MS);
+    expect(instance.idleSuspended).toBe(true);
+  });
+
+  it.each([
+    "opt-out",
+    "no document",
+  ])("tracks external starts and close without automatic recovery (%s)", async (mode) => {
+    if (mode === "no document") vi.stubGlobal("document", undefined);
+    state = "suspended";
+    create({ autoRecover: mode !== "opt-out" });
+    await vi.advanceTimersByTimeAsync(2 * IDLE_MS);
+    transition("running");
+    await vi.advanceTimersByTimeAsync(IDLE_MS);
+    expect(instance.idleSuspended).toBe(true);
+    transition("running");
+    expect(instance.idleSuspended).toBe(false);
+    transition("suspended");
+    host.dispatchEvent(new Event("focus"));
+    expect(resume).not.toHaveBeenCalled();
+    instance.holdAwake("chat");
+    transition("closed");
+    expect(instance.wakeHolds).toEqual([]);
   });
 
   it("shares one resume between concurrent wakes", async () => {

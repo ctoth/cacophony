@@ -544,6 +544,10 @@ export class Cacophony {
    *   `autoUnlock` opt-out and a `createAudioWorkletNode` factory override.
    */
   constructor(context?: BaseContext, cache?: ICache, runtimeOptions: RuntimeOptions = {}) {
+    const idleSuspendMs = runtimeOptions.idleSuspendMs;
+    if (idleSuspendMs !== undefined && !(Number.isFinite(idleSuspendMs) && idleSuspendMs > 0)) {
+      throw new RangeError("idleSuspendMs must be a finite number of milliseconds greater than 0");
+    }
     const tau = runtimeOptions.spatialSmoothingTau ?? 0;
     validateSpatialSmoothingTau(tau);
     this.spatialSmoothingTau = tau;
@@ -596,10 +600,6 @@ export class Cacophony {
     // unsupported/non-browser environments inside installAutoplayUnlock.
     // Offline contexts cannot suspend in the same way, so unlock makes no
     // sense for them.
-    const idleSuspendMs = runtimeOptions.idleSuspendMs;
-    if (idleSuspendMs !== undefined && !(Number.isFinite(idleSuspendMs) && idleSuspendMs > 0)) {
-      throw new RangeError("idleSuspendMs must be a finite number of milliseconds greater than 0");
-    }
     const autoUnlock = runtimeOptions.autoUnlock !== false;
     if (autoUnlock && !this.isOffline) {
       this.autoplayUnlockCleanup = installAutoplayUnlock({
@@ -623,11 +623,13 @@ export class Cacophony {
       };
       observable.addEventListener?.("sinkchange", onSinkChange);
       this.outputDeviceCleanup = () => observable.removeEventListener?.("sinkchange", onSinkChange);
-      if (runtimeOptions.autoRecover !== false) {
+      // Idle tracking needs context state changes even without browser recovery.
+      if (runtimeOptions.autoRecover !== false || idleSuspendMs !== undefined) {
         this.sessionLifecycleCleanup = installSessionLifecycle({
           context: this.context,
+          autoRecover: runtimeOptions.autoRecover !== false,
           isUserPaused: () => this.suspendState === "suspended",
-          isIdleSuspended: () => this.suspendState === "idle",
+          isIdleSuspended: idleSuspendMs === undefined ? undefined : () => this.idleSuspended,
           onStateChange: (state) => this.publishContextState(state),
           onDeviceChange: (event) => this.emit("devicechange", event),
           onClosed: () => this.detachPlatformListeners(),
@@ -693,6 +695,13 @@ export class Cacophony {
    */
   get idleSuspended(): boolean {
     return this.suspendState === "idle";
+  }
+
+  /** @internal A media element has its own clock and must wait through a pause or a refused wake. */
+  get _mediaStartBlocked(): boolean {
+    if (!this.idleTracker) return false;
+    const state = (this.context as BaseContext & { state?: string }).state;
+    return this.suspendState === "suspended" || this.idleSuspended || state === "suspended" || state === "interrupted";
   }
 
   /**
