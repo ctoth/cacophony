@@ -4,7 +4,10 @@ import type { CacophonyLogger } from "./logger";
 
 export interface SessionLifecycleOptions {
   context: BaseContext;
+  autoRecover: boolean;
   isUserPaused: () => boolean;
+  /** An idle suspension is deliberate; visible-page recovery leaves it to the next wake. */
+  isIdleSuspended?: () => boolean;
   onStateChange: (state: string) => void;
   onDeviceChange: (event: DeviceChangeEvent) => void;
   onClosed: () => void;
@@ -13,16 +16,17 @@ export interface SessionLifecycleOptions {
 
 /** Observe browser sessions and attempt visible-page recovery. @internal */
 export function installSessionLifecycle(options: SessionLifecycleOptions): () => void {
-  if (typeof document === "undefined" || typeof navigator === "undefined") return () => {};
-  const { context, isUserPaused, onStateChange, onDeviceChange, onClosed, logger } = options;
+  const doc =
+    options.autoRecover && typeof document !== "undefined" && typeof navigator !== "undefined" ? document : undefined;
+  if (!doc && !options.isIdleSuspended) return () => {};
+  const { context, isUserPaused, isIdleSuspended, onStateChange, onDeviceChange, onClosed, logger } = options;
   const observable = context as BaseContext & {
     state?: string;
     addEventListener?: (type: string, listener: () => void) => void;
     removeEventListener?: (type: string, listener: () => void) => void;
   };
-  const doc = document;
-  const host = typeof window === "undefined" ? undefined : window;
-  const media = navigator.mediaDevices;
+  const host = doc && typeof window !== "undefined" ? window : undefined;
+  const media = doc && navigator.mediaDevices;
   let disposed = false;
   let recovering = false;
   let lastState = observable.state;
@@ -35,7 +39,8 @@ export function installSessionLifecycle(options: SessionLifecycleOptions): () =>
       recovering ||
       !hasRun ||
       isUserPaused() ||
-      doc.visibilityState !== "visible" ||
+      isIdleSuspended?.() ||
+      doc?.visibilityState !== "visible" ||
       (observable.state !== "suspended" && observable.state !== "interrupted") ||
       typeof context.resume !== "function"
     )
@@ -96,7 +101,7 @@ export function installSessionLifecycle(options: SessionLifecycleOptions): () =>
   };
 
   observable.addEventListener?.("statechange", handleStateChange);
-  doc.addEventListener("visibilitychange", recover);
+  doc?.addEventListener("visibilitychange", recover);
   host?.addEventListener("pageshow", recover);
   host?.addEventListener("focus", recover);
   media?.addEventListener?.("devicechange", handleDeviceChange);
@@ -105,7 +110,7 @@ export function installSessionLifecycle(options: SessionLifecycleOptions): () =>
     if (disposed) return;
     disposed = true;
     observable.removeEventListener?.("statechange", handleStateChange);
-    doc.removeEventListener("visibilitychange", recover);
+    doc?.removeEventListener("visibilitychange", recover);
     host?.removeEventListener("pageshow", recover);
     host?.removeEventListener("focus", recover);
     media?.removeEventListener?.("devicechange", handleDeviceChange);

@@ -3,6 +3,7 @@ import type { FadeType } from "./cacophony";
 import type { AudioNode, AudioParam, AudioWorkletNode } from "./context";
 import type { BuiltEffect } from "./effects";
 import { isBuiltEffect, isBuiltEffectGraph } from "./effects";
+import { noteAutomation } from "./idleSuspend";
 
 interface EffectChainEntry {
   handle: AudioNode;
@@ -179,7 +180,11 @@ export class EffectChain {
       return;
     }
 
-    rampAudioParam(param, value, node.context.currentTime, options);
+    const now = node.context.currentTime;
+    rampAudioParam(param, value, now, options);
+    if (options?.duration !== undefined && options.duration > 0) {
+      noteAutomation(node.context, now + options.duration / 1000);
+    }
   }
 
   destroy(): void {

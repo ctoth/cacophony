@@ -46,6 +46,7 @@ export class SynthPlayback extends OscillatorMixin implements BaseSound {
     if (this._state === "playing") {
       return [this];
     }
+    void this.noteActivity();
 
     applyPlayOptions(this, this.context, options);
     if (options?.fadeIn !== undefined) void this.fadeIn(options.fadeIn, options.fadeType);

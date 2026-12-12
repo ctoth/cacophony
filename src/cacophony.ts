@@ -58,6 +58,7 @@ import { TypedEventEmitter } from "./eventEmitter";
 import type { CacophonyEvents } from "./events";
 import { Group } from "./group";
 import { HlsAdapter } from "./hlsAdapter";
+import { IdleTracker, listenForAutomation, noteAutomation, TARGET_SETTLE_TIME_CONSTANTS } from "./idleSuspend";
 import { type CacophonyLogger, consoleLogger, noopLogger } from "./logger";
 import { MediaStreamSound, type MediaStreamSoundOptions } from "./mediaStream";
 import { LoudnessMeter } from "./meters/loudness-meter";
@@ -248,6 +249,24 @@ export interface RuntimeOptions {
    * @default false
    */
   quiet?: boolean;
+  /**
+   * Suspend a running real-time context after this many milliseconds with
+   * nothing to render: no voice playing (sounds, synths, streams), no wake
+   * hold ({@link Cacophony.holdAwake}), and no scheduled automation (fades,
+   * ramps, glides, smoothing) still to finish. A suspended context releases the
+   * platform's audio stream and timers, which matters for a page left open for
+   * hours with nothing playing.
+   *
+   * An idle suspension is not a user pause: {@link Cacophony.wake} (which
+   * every play, stream start and automation call runs first) resumes it, while a
+   * context paused with {@link Cacophony.pause} stays paused until
+   * {@link Cacophony.resume}. Idle suspension never starts a context that has
+   * not run yet, so autoplay unlock works as before. Ignored offline.
+   *
+   * Must be a finite number greater than 0. Omit it (the default) to never
+   * suspend for idleness.
+   */
+  idleSuspendMs?: number;
 }
 
 /**
@@ -491,7 +510,12 @@ export class Cacophony {
   // Tracks the lifecycle state we have explicitly transitioned to. This avoids
   // duplicate wrapper-driven suspend calls, but resume() still delegates because
   // the underlying AudioContext can be suspended externally.
-  private suspendState: "unknown" | "running" | "suspended" = "unknown";
+  // "suspended" is an explicit user pause; "idle" is a suspension made by
+  // idleSuspendMs, which wake() undoes and which never counts as a user pause.
+  private suspendState: "unknown" | "running" | "suspended" | "idle" = "unknown";
+  private idleTracker?: IdleTracker;
+  private idleCleanup: () => void = () => {};
+  private pendingWake?: Promise<void>;
   // Cleanup function for the autoplay-unlock state watcher and gesture
   // listeners. No-op when autoUnlock is disabled or unsupported.
   private autoplayUnlockCleanup: () => void = () => {};
@@ -520,6 +544,10 @@ export class Cacophony {
    *   `autoUnlock` opt-out and a `createAudioWorkletNode` factory override.
    */
   constructor(context?: BaseContext, cache?: ICache, runtimeOptions: RuntimeOptions = {}) {
+    const idleSuspendMs = runtimeOptions.idleSuspendMs;
+    if (idleSuspendMs !== undefined && !(Number.isFinite(idleSuspendMs) && idleSuspendMs > 0)) {
+      throw new RangeError("idleSuspendMs must be a finite number of milliseconds greater than 0");
+    }
     const tau = runtimeOptions.spatialSmoothingTau ?? 0;
     validateSpatialSmoothingTau(tau);
     this.spatialSmoothingTau = tau;
@@ -577,6 +605,7 @@ export class Cacophony {
       this.autoplayUnlockCleanup = installAutoplayUnlock({
         context: this.context,
         isUserPaused: () => this.suspendState === "suspended",
+        isIdleSuspended: () => this.suspendState === "idle",
         onUnlock: () => {
           this.suspendState = "running";
           this.emit("unlock", undefined);
@@ -594,20 +623,47 @@ export class Cacophony {
       };
       observable.addEventListener?.("sinkchange", onSinkChange);
       this.outputDeviceCleanup = () => observable.removeEventListener?.("sinkchange", onSinkChange);
-      if (runtimeOptions.autoRecover !== false) {
+      // Idle tracking needs context state changes even without browser recovery.
+      if (runtimeOptions.autoRecover !== false || idleSuspendMs !== undefined) {
         this.sessionLifecycleCleanup = installSessionLifecycle({
           context: this.context,
+          autoRecover: runtimeOptions.autoRecover !== false,
           isUserPaused: () => this.suspendState === "suspended",
+          isIdleSuspended: idleSuspendMs === undefined ? undefined : () => this.idleSuspended,
           onStateChange: (state) => this.publishContextState(state),
           onDeviceChange: (event) => this.emit("devicechange", event),
           onClosed: () => this.detachPlatformListeners(),
           logger: this.logger,
         });
       }
+      if (idleSuspendMs !== undefined) {
+        const tracker = new IdleTracker({
+          context: this.context,
+          idleMs: idleSuspendMs,
+          onIdle: () => this.suspendForIdle(),
+        });
+        this.idleTracker = tracker;
+        const stopListening = listenForAutomation(this.context, (endTime) => {
+          tracker.noteAutomation(endTime);
+          void this.wake();
+        });
+        this.idleCleanup = () => {
+          stopListening();
+          tracker.dispose();
+          if (this.idleTracker === tracker) this.idleTracker = undefined;
+        };
+        tracker.restart();
+      }
     }
   }
 
   private publishContextState(state: string): void {
+    if (state === "running") {
+      // Code using the context directly resumed it: the idle suspension is over.
+      if (this.suspendState === "idle") this.suspendState = "running";
+      // Any observed start of rendering begins a fresh idle period.
+      this.idleTracker?.restart();
+    }
     if (state === this.lastContextEventState) return;
     this.lastContextEventState = state;
     if (state === "running") this.emit("resume", undefined);
@@ -628,7 +684,141 @@ export class Cacophony {
     this.autoplayUnlockCleanup();
     this.sessionLifecycleCleanup();
     this.outputDeviceCleanup();
-    this.autoplayUnlockCleanup = this.sessionLifecycleCleanup = this.outputDeviceCleanup = () => {};
+    this.idleCleanup();
+    this.autoplayUnlockCleanup = this.sessionLifecycleCleanup = this.outputDeviceCleanup = this.idleCleanup = () => {};
+  }
+
+  /**
+   * True while the context is suspended because it was idle (see
+   * {@link RuntimeOptions.idleSuspendMs}). The next {@link wake} resumes it.
+   * False during a user {@link pause}.
+   */
+  get idleSuspended(): boolean {
+    return this.suspendState === "idle";
+  }
+
+  /** @internal A media element has its own clock and must wait through a pause or a refused wake. */
+  get _mediaStartBlocked(): boolean {
+    if (!this.idleTracker) return false;
+    const state = (this.context as BaseContext & { state?: string }).state;
+    return this.suspendState === "suspended" || this.idleSuspended || state === "suspended" || state === "interrupted";
+  }
+
+  /**
+   * Resume a context that {@link RuntimeOptions.idleSuspendMs} suspended.
+   * Concurrent calls share one `resume()`. Resolves at once when the context is
+   * not idle-suspended; in particular a user {@link pause} is never undone here.
+   *
+   * Plays, stream starts and automation call this themselves, so most callers
+   * never need to. `context.resume()` is called synchronously, so a voice
+   * started straight after is scheduled on the resumed clock; await the result
+   * before work that needs rendering to be running already. A failed resume is
+   * logged, not thrown, and leaves the context to the autoplay-unlock gesture
+   * listeners as an ordinary suspension.
+   */
+  wake(): Promise<void> {
+    if (this.pendingWake) return this.pendingWake;
+    if (this.suspendState !== "idle" || typeof this.context.resume !== "function") return Promise.resolve();
+    const request = ++this.suspendRequest;
+    const promise = (async () => {
+      try {
+        await this.context.resume!();
+      } catch (error) {
+        if (request === this.suspendRequest) this.suspendState = "unknown";
+        this.logger.warn("[cacophony] waking an idle-suspended context failed:", error);
+        return;
+      }
+      const state = (this.context as BaseContext & { state?: string }).state;
+      // pause() or resume() was called while the wake was in flight; theirs is the newer intent.
+      if (request !== this.suspendRequest) {
+        // A pause can settle before the wake's resume does; keep the context paused.
+        if (this.suspendState === "suspended" && state === "running") {
+          this.context.suspend?.().catch((error: unknown) => {
+            this.logger.warn("[cacophony] restoring user pause after a wake failed:", error);
+          });
+        }
+        return;
+      }
+      this.suspendState = state === undefined || state === "running" ? "running" : "unknown";
+      this.publishContextState(state ?? "running");
+    })().finally(() => {
+      if (this.pendingWake === promise) this.pendingWake = undefined;
+    });
+    this.pendingWake = promise;
+    return promise;
+  }
+
+  /**
+   * Keep the context awake for activity Cacophony cannot see, such as a voice
+   * chat routed through this context. While any hold is held the context is
+   * never idle-suspended; taking a hold also wakes an idle-suspended context.
+   * A user {@link pause} still applies. Returns the release function, which is
+   * idempotent; the idle period starts once the last hold is released.
+   * Without {@link RuntimeOptions.idleSuspendMs} this does nothing.
+   *
+   * @param reason A label for diagnostics ({@link wakeHolds}).
+   */
+  holdAwake(reason = "hold"): () => void {
+    const tracker = this.idleTracker;
+    if (!tracker) return () => {};
+    const release = tracker.hold(reason);
+    void this.wake();
+    return release;
+  }
+
+  /**
+   * Report a moment of activity Cacophony cannot see, such as a note sent to a
+   * synthesizer that renders into this context with its own nodes: wakes an
+   * idle-suspended context and starts the idle period again. For activity with
+   * a known duration, prefer {@link holdAwake}. Resolves when the wake (if any)
+   * settles; a user {@link pause} is never undone.
+   */
+  noteActivity(): Promise<void> {
+    return this._noteActivity() ?? this.pendingWake ?? Promise.resolve();
+  }
+
+  /** The reasons of the wake holds currently held, for diagnostics. */
+  get wakeHolds(): string[] {
+    return this.idleTracker?.holdReasons ?? [];
+  }
+
+  /**
+   * @internal Called by every play and stream start before it starts a source.
+   * Returns the wake in flight when the context was idle-suspended, else undefined.
+   */
+  _noteActivity(): Promise<void> | undefined {
+    const tracker = this.idleTracker;
+    if (!tracker) return undefined;
+    tracker.restart();
+    const wake = this.wake();
+    return this.pendingWake === wake ? wake : undefined;
+  }
+
+  /** @internal A voice entered (true) or left (false) the playing state. */
+  _setVoiceActive(voice: object, active: boolean): void {
+    this.idleTracker?.setVoiceActive(voice, active);
+  }
+
+  private suspendForIdle(): void {
+    const state = (this.context as BaseContext & { state?: string }).state;
+    // Never suspend a context that is not rendering (autoplay-locked, already
+    // suspended, interrupted or closed) or one the user paused.
+    if (state !== "running" || this.suspendState === "suspended" || this.suspendState === "idle") return;
+    if (typeof this.context.suspend !== "function") return;
+    const previousState = this.suspendState;
+    const request = ++this.suspendRequest;
+    this.suspendState = "idle";
+    this.context.suspend().then(
+      () => {
+        if (request === this.suspendRequest) {
+          this.publishContextState((this.context as BaseContext & { state?: string }).state ?? "suspended");
+        }
+      },
+      (error: unknown) => {
+        if (request === this.suspendRequest) this.suspendState = previousState;
+        this.logger.warn("[cacophony] idle suspend failed:", error);
+      },
+    );
   }
 
   /** The platform's current sink, or undefined when unavailable/offline. */
@@ -658,11 +848,12 @@ export class Cacophony {
    *
    * Mirrors Howler's `Howler.ctx.state === 'suspended'` check via the
    * `Howler` global's `_audioUnlocked`. Use this to gate UI that hints to
-   * the user that an interaction is required to start audio.
+   * the user that an interaction is required to start audio. An idle
+   * suspension ({@link idleSuspended}) does not count: the next play wakes it.
    */
   get locked(): boolean {
     const state = (this.context as unknown as { state?: string }).state;
-    return state === "suspended";
+    return state === "suspended" && this.suspendState !== "idle";
   }
 
   /** @internal */
@@ -2259,9 +2450,16 @@ export class Cacophony {
     };
   }
 
+  /** Report listener smoothing to idle tracking: a glide counts as busy until it settles. */
+  private noteListenerGlide(): void {
+    const tau = this.listenerSmoothingTau;
+    if (tau > 0) noteAutomation(this.context, this.context.currentTime + TARGET_SETTLE_TIME_CONSTANTS * tau);
+  }
+
   set listenerOrientation(orientation: Orientation) {
     const forward: Position = [orientation.forward[0], orientation.forward[1], orientation.forward[2]];
     const up: Position = [orientation.up[0], orientation.up[1], orientation.up[2]];
+    this.noteListenerGlide();
     writeListenerOrientation(
       this.listener,
       forward,
@@ -2281,6 +2479,7 @@ export class Cacophony {
 
   set listenerUpOrientation(up: Position) {
     const nextUp: Position = [up[0], up[1], up[2]];
+    this.noteListenerGlide();
     writeListenerOrientation(
       this.listener,
       this.cachedListenerForward,
@@ -2299,6 +2498,7 @@ export class Cacophony {
 
   set listenerForwardOrientation(forward: Position) {
     const nextForward: Position = [forward[0], forward[1], forward[2]];
+    this.noteListenerGlide();
     writeListenerOrientation(
       this.listener,
       nextForward,
@@ -2317,6 +2517,7 @@ export class Cacophony {
 
   set listenerPosition(position: Position) {
     const nextPosition: Position = [position[0], position[1], position[2]];
+    this.noteListenerGlide();
     writeListenerPosition(
       this.listener,
       nextPosition,

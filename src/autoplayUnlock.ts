@@ -58,6 +58,12 @@ export interface AutoplayUnlockOptions {
   onUnlock: () => void;
   /** Explicit user pauses must survive subsequent gestures. */
   isUserPaused?: () => boolean;
+  /**
+   * True while the context is suspended for idleness. Gestures are ignored then
+   * (the next play wakes the context instead), but the listeners stay armed so
+   * a gesture can still unlock it if that wake fails.
+   */
+  isIdleSuspended?: () => boolean;
 }
 
 /**
@@ -71,7 +77,7 @@ export interface AutoplayUnlockOptions {
  * @internal
  */
 export function installAutoplayUnlock(opts: AutoplayUnlockOptions): () => void {
-  const { context, onUnlock, isUserPaused } = opts;
+  const { context, onUnlock, isUserPaused, isIdleSuspended } = opts;
 
   // Server-side / non-browser: nothing to do.
   if (typeof document === "undefined") {
@@ -110,7 +116,7 @@ export function installAutoplayUnlock(opts: AutoplayUnlockOptions): () => void {
   };
 
   const handler = () => {
-    if (disposed || resumeInFlight || isUserPaused?.()) return;
+    if (disposed || resumeInFlight || isUserPaused?.() || isIdleSuspended?.()) return;
     resumeInFlight = true;
 
     // Remove listeners FIRST so a re-entrant gesture cannot re-trigger us

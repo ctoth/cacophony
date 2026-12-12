@@ -7,6 +7,7 @@ import type { BaseContext, BiquadFilterNode, GainNode } from "./context";
 import type { CacophonyEffect } from "./effects";
 import { BiquadRecipeEffect } from "./effects";
 import { FilterManager } from "./filters";
+import { noteAutomation } from "./idleSuspend";
 
 /** Automation of an existing source send. New sends start at the requested gain. */
 export interface SendGainOptions {
@@ -286,6 +287,7 @@ export abstract class RoutableSource extends PlaybackContainer(FilterManager) im
     // interpolated value rather than reading AudioParam.value after cancellation.
     node.gain.cancelScheduledValues(now);
     rampAudioParam(node.gain, value, now, { duration, type, startValue });
+    if (duration > 0) noteAutomation(node.context, endTime);
     if (duration > 0 && type === "exponential" && value === 0) {
       node.gain.setValueAtTime(0, endTime);
     }

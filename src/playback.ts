@@ -34,6 +34,7 @@ import type {
   PannerNode,
   SourceNode,
 } from "./context";
+import { noteAutomation } from "./idleSuspend";
 import type { HrtfPannerOptions, PanCloneOverrides, ThreeDOptions } from "./pannerMixin";
 import { applyPlayOptions, validatePlayOptions, validateSpatialOptions } from "./playOptions";
 import { type ReflectionImage, Reflections, validateReflectionImages } from "./reflections";
@@ -72,6 +73,7 @@ export class Playback extends BasePlayback implements BaseSound {
    * this promise.
    */
   private _mediaPlayPromise?: Promise<void>;
+  private _cancelMediaStart?: () => void;
   private _cancelPrepareSeek?: () => void;
   /** Isolates paused media decoding (notably WebKit seek output) from the graph. */
   private _mediaPreparationGate?: GainNode;
@@ -561,6 +563,7 @@ export class Playback extends BasePlayback implements BaseSound {
         param.cancelScheduledValues(now);
         param.setValueAtTime(this.rateAt(now), now);
         param.linearRampToValueAtTime(to, end);
+        noteAutomation(this.context, end);
         this._rateParamRamped = param;
       } else {
         // Only a param this playback ramped carries events that must be cleared.
@@ -678,6 +681,9 @@ export class Playback extends BasePlayback implements BaseSound {
       return [this];
     }
 
+    // Wake an idle-suspended context before any source starts. A buffer source
+    // started now waits on the frozen clock; a media element waits for the wake.
+    const wake = this.noteActivity();
     this._cancelPrepareSeek?.();
     this._scheduledStop = undefined;
 
@@ -696,39 +702,23 @@ export class Playback extends BasePlayback implements BaseSound {
     try {
       let mediaPlayPromise: Promise<void> | undefined;
 
-      if (this._state === "paused") {
-        // If we're resuming from a paused state
-        if ("mediaElement" in this.source && this.source.mediaElement) {
-          if (this.source.mediaElement.currentTime !== this._offset) {
-            this.source.mediaElement.currentTime = this._offset;
-          }
-          mediaPlayPromise = this.source.mediaElement.play();
-        } else {
-          // For non-mediaElement sources, we need to recreate and start the source
-          this.recreateSource();
-          if ("start" in this.source) {
-            if (!this.startBufferSource(options?.at ?? 0)) {
-              return [this];
-            }
-          }
+      if ("mediaElement" in this.source && this.source.mediaElement) {
+        if (this.source.mediaElement.currentTime !== this._offset) {
+          this.source.mediaElement.currentTime = this._offset;
         }
-      } else {
-        // If we're starting from the beginning or a stopped state
-
-        if ("mediaElement" in this.source && this.source.mediaElement) {
-          if (this.source.mediaElement.currentTime !== this._offset) {
-            this.source.mediaElement.currentTime = this._offset;
-          }
-          mediaPlayPromise = this.source.mediaElement.play();
-        } else if ("start" in this.source) {
-          this.recreateSource();
-          if (!this.startBufferSource(options?.at ?? 0)) {
-            return [this];
-          }
+        this._cancelMediaStart?.();
+        mediaPlayPromise = this.startMediaElement(this.source.mediaElement, wake);
+      } else if ("start" in this.source) {
+        this.recreateSource();
+        if (!this.startBufferSource(options?.at ?? 0)) {
+          return [this];
         }
       }
 
       if (mediaPlayPromise) {
+        // A network load can outlast the idle period. Keep the graph awake
+        // without reporting a play event before the browser accepts the start.
+        this.origin.cacophony?._setVoiceActive(this, true);
         // For media-element sources, defer state and events until browser accepts playback
         // Stash the pending promise so loopEnded (and any future caller that
         // needs to sequence after the deferred state transition) can await it
@@ -757,6 +747,7 @@ export class Playback extends BasePlayback implements BaseSound {
           .finally(() => {
             if (this._mediaPlayPromise === tracked) {
               this._mediaPlayPromise = undefined;
+              if (!this.isPlaying) this.origin.cacophony?._setVoiceActive(this, false);
             }
           });
         this._mediaPlayPromise = tracked;
@@ -778,6 +769,43 @@ export class Playback extends BasePlayback implements BaseSound {
     }
   }
 
+  /**
+   * Start a media element, after an idle wake when one is in flight so the
+   * element's first samples are not rendered into a suspended graph. A pause or
+   * stop during the wake cancels the start.
+   */
+  private startMediaElement(element: HTMLMediaElement, wake: Promise<void> | undefined): Promise<void> {
+    const engine = this.origin.cacophony;
+    if (!engine || (!wake && !engine._mediaStartBlocked)) return element.play();
+    const generation = this.origin._playbackGeneration;
+    return new Promise<void>((resolve, reject) => {
+      let unsubscribe: (() => void) | undefined;
+      const cancel = () => {
+        unsubscribe?.();
+        this._cancelMediaStart = undefined;
+        resolve();
+      };
+      this._cancelMediaStart = cancel;
+      const start = () => {
+        if (this._cancelMediaStart !== cancel) return;
+        if (generation !== this.origin._playbackGeneration) return cancel();
+        if (engine._mediaStartBlocked) {
+          unsubscribe ??= engine.on("resume", start);
+          return;
+        }
+        unsubscribe?.();
+        this._cancelMediaStart = undefined;
+        try {
+          resolve(element.play());
+        } catch (error) {
+          reject(error);
+        }
+      };
+      if (wake) void wake.then(start, reject);
+      else start();
+    });
+  }
+
   protected override emitPlayStarted(isResume: boolean): void {
     this._mediaPreparationGate?.gain.setValueAtTime(1, this.context.currentTime);
     // A stopped voice may have been reaped by Sound.preplay() or natural end.
@@ -789,10 +817,11 @@ export class Playback extends BasePlayback implements BaseSound {
   }
 
   pause(): void {
-    if (!this.source || this._state !== "playing") {
+    if (!this.source || (this._state !== "playing" && !this._mediaPlayPromise)) {
       return;
     }
 
+    this._cancelMediaStart?.();
     // A play listener can pause synchronously before the settled play promise's
     // finally runs. That bookkeeping must not block preparing this paused voice.
     this._mediaPlayPromise = undefined;
@@ -824,6 +853,7 @@ export class Playback extends BasePlayback implements BaseSound {
     this._scheduledStop = undefined;
     this._mediaPreparationGate?.gain.setValueAtTime(0, this.context.currentTime);
     const pendingMediaPlay = this._mediaPlayPromise !== undefined;
+    this._cancelMediaStart?.();
     this._mediaPlayPromise = undefined;
     if (!pendingMediaPlay && (this._state === "stopped" || this._state === "unplayed")) {
       return;
@@ -1137,6 +1167,7 @@ export class Playback extends BasePlayback implements BaseSound {
 
   cleanup(): void {
     this._scheduledStop = undefined;
+    this._cancelMediaStart?.();
     this._cancelPrepareSeek?.();
     this._mediaPreparationGate?.gain.setValueAtTime(0, this.context.currentTime);
     this._mediaPlayPromise = undefined;

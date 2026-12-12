@@ -1,5 +1,6 @@
 import { BAND_SECTIONS, designBandGains, linearToDb, OCTAVE_BAND_COUNT } from "./bandGains";
 import type { AudioNode, AudioParam, BaseContext, BiquadFilterNode, GainNode } from "./context";
+import { noteAutomation } from "./idleSuspend";
 
 /**
  * Rendered response at a band whose target is at or below -30 dB is designed at
@@ -45,6 +46,7 @@ export class TrackedRamps {
     this.target.set(Array.from(values));
     this.startTime = now;
     this.endTime = now + durationMs / 1000;
+    if (durationMs > 0) noteAutomation(this.context, this.endTime);
     this.params.forEach((param, i) => {
       param.cancelScheduledValues(now);
       if (durationMs <= 0) {

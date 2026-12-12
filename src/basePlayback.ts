@@ -214,14 +214,25 @@ export abstract class BasePlayback extends /* @__PURE__ */ PannerMixin(/* @__PUR
 
   protected markPlaying(): void {
     this._state = "playing";
+    this.origin?.cacophony?._setVoiceActive(this, true);
   }
 
   protected markPaused(): void {
     this._state = "paused";
+    this.origin?.cacophony?._setVoiceActive(this, false);
+  }
+
+  /**
+   * @internal Run first in every play(): wakes an idle-suspended context and
+   * restarts the idle period. Returns the wake in flight, if any.
+   */
+  protected noteActivity(): Promise<void> | undefined {
+    return this.origin?.cacophony?._noteActivity();
   }
 
   protected markStopped(): void {
     this._state = "stopped";
+    this.origin?.cacophony?._setVoiceActive(this, false);
     // A stopped voice is silent, so pending motion can finish without an audible jump.
     this._snapSpatialMotion();
   }
@@ -306,6 +317,7 @@ export abstract class BasePlayback extends /* @__PURE__ */ PannerMixin(/* @__PUR
   }
 
   cleanup(): void {
+    this.origin?.cacophony?._setVoiceActive(this, false);
     for (const sendGain of this._sendGains.values()) {
       try {
         sendGain.disconnect();

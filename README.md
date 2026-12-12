@@ -230,6 +230,42 @@ notifications. Real hardware and OS interruptions require this manual matrix:
 | Both | Background and foreground the page | No forced background suspension; retry on foreground if the context needs recovery |
 | Both | Pause explicitly, then repeat these actions and tap | Audio remains paused until the app calls `resume()` |
 
+## Idle Suspend
+
+A running `AudioContext` keeps the platform audio stream open, and on Windows a
+high-resolution system timer, even when nothing plays. A page left open for
+hours wastes battery. Pass `idleSuspendMs` to suspend the context after that
+long with nothing to render:
+
+```typescript
+const cacophony = new Cacophony(undefined, undefined, { idleSuspendMs: 5 * 60_000 });
+
+// Activity Cacophony cannot see, such as a voice chat routed through this context:
+const release = cacophony.holdAwake('voice chat');
+// ... later
+release();
+```
+
+The context counts as busy while any voice plays (sounds, synths, media and PCM
+streams; a paused voice is quiet), while any `holdAwake()` hold is held, and until
+the end of any scheduled automation (fades, filter, effect and send ramps, band
+gain and playback-rate glides, spatial smoothing). The idle period starts when the
+last of those ends. Off by default.
+
+Every play, stream start and automation call wakes an idle-suspended context
+first; concurrent wakes share one `resume()`. A buffer voice started during the
+wake waits on the frozen clock, and a media element starts after the wake, so
+nothing is lost. `await cacophony.wake()` is there for work that needs rendering to
+be running already. An idle suspension is not a user pause: `pause()` still wins,
+a play after `pause()` stays paused until `resume()`, and visible-page recovery and
+gestures leave an idle suspension to the next wake. `idleSuspended` reports it, and
+`locked` stays false during it. A context that has never run is not touched, so the
+autoplay unlock works as before; if a wake is refused, the gesture unlock takes over.
+The `suspend` and `resume` events fire for idle transitions as for any other. If
+other code resumes the context directly, the idle suspension simply ends. Audio
+rendered by your own nodes on the context is invisible to the tracker: report it
+with `noteActivity()` (wakes and restarts the idle period) or `holdAwake()`.
+
 ## Output Device Selection
 
 `setOutputDevice(sinkId)` delegates to the supplied context's runtime `setSinkId`
