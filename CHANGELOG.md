@@ -12,7 +12,7 @@ and source diffs. Some versions were tagged but never published to npm; they are
 <!--
 How to add an entry: put a bullet under "## [Unreleased]" in the same PR as the change, in the
 right subsection (⚠ Breaking, Added, Changed, Deprecated, Removed, Fixed, Security). Write it for
-someone upgrading, not as a commit message. `npm version` stamps the release; see CLAUDE.md.
+someone upgrading, not as a commit message. `npm version` stamps the release; see RELEASING.md.
 -->
 
 ## [Unreleased]
