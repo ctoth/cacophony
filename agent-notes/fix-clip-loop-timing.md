@@ -1,8 +1,8 @@
 <!-- codex-stop: 01a26c45-c187-77e2-9e97-fd491c9737df -->
 - [x] Trace and reproduce the Chromium absolute-rate timing failure. | Evidence: Omitting 1024 silent frames in a controlled Chromium capture reproduced the CI error and last index while the actual stop remained at frame 54000.
 - [x] Correct its cause and verify the browser regression. | Evidence: Using the endpoint block gave zero error in that capture. Moving the actual stop 1024 frames early still failed the 10 ms assertion. The unchanged clip-loop spec had 17 passes and 10 platform skips on Windows.
-- [ ] Commit, push and open the PR.
-- [ ] Verify CI on the PR.
+- [x] Commit, push and open the PR. | Evidence: https://github.com/ctoth/cacophony/pull/278 targets master from fix/clip-loop-timing.
+- [x] Verify CI on the PR. | Evidence: All ten checks passed. Run 49035772400 logged both rate cases passing on Chromium, Firefox and WebKit.
 
 # Goal
 Fix the failed master CI run after #277 and open a PR. Leave it open.
@@ -17,4 +17,4 @@ The fixture now uses the render frame of each block containing an audible bounda
 At 48 kHz the error is exactly 1024 frames. Playback.scheduleStop calls the native stop with the absolute deadline and the rate setter updates the existing source. Twelve unmodified timing runs with diagnostics and three with a running context had contiguous timestamps. The original CI log did not record individual block times, so the controlled reproduction identifies a measurement defect without proving which frames CI captured.
 
 # Next step
-Open a PR targeting master and monitor all checks.
+Leave PR #278 open as requested.
