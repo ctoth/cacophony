@@ -173,6 +173,32 @@ notifications. Real hardware and OS interruptions require this manual matrix:</p
 </tr>
 </tbody>
 </table>
+<h2 id="idle-suspend" class="tsd-anchor-link">Idle Suspend<a href="#idle-suspend" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<p>A running <code>AudioContext</code> keeps the platform audio stream open, and on Windows a
+high-resolution system timer, even when nothing plays. A page left open for
+hours wastes battery. Pass <code>idleSuspendMs</code> to suspend the context after that
+long with nothing to render:</p>
+<pre><code class="typescript"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">cacophony</span><span class="hl-1"> = </span><span class="hl-5">new</span><span class="hl-1"> </span><span class="hl-0">Cacophony</span><span class="hl-1">(</span><span class="hl-5">undefined</span><span class="hl-1">, </span><span class="hl-5">undefined</span><span class="hl-1">, { </span><span class="hl-4">idleSuspendMs:</span><span class="hl-1"> </span><span class="hl-8">5</span><span class="hl-1"> * </span><span class="hl-8">60_000</span><span class="hl-1"> });</span><br/><br/><span class="hl-7">// Activity Cacophony cannot see, such as a voice chat routed through this context:</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">release</span><span class="hl-1"> = </span><span class="hl-4">cacophony</span><span class="hl-1">.</span><span class="hl-0">holdAwake</span><span class="hl-1">(</span><span class="hl-2">&#39;voice chat&#39;</span><span class="hl-1">);</span><br/><span class="hl-7">// ... later</span><br/><span class="hl-0">release</span><span class="hl-1">();</span>
+</code><button type="button">Copy</button></pre>
+
+<p>The context counts as busy while any voice plays (sounds, synths, media and PCM
+streams; a paused voice is quiet), while any <code>holdAwake()</code> hold is held, and until
+the end of any scheduled automation (fades, filter, effect and send ramps, band
+gain and playback-rate glides, spatial smoothing). The idle period starts when the
+last of those ends. Off by default.</p>
+<p>Every play, stream start and automation call wakes an idle-suspended context
+first; concurrent wakes share one <code>resume()</code>. A buffer voice started during the
+wake waits on the frozen clock, and a media element starts after the wake, so
+nothing is lost. <code>await cacophony.wake()</code> is there for work that needs rendering to
+be running already. An idle suspension is not a user pause: <code>pause()</code> still wins,
+a play after <code>pause()</code> stays paused until <code>resume()</code>, and visible-page recovery and
+gestures leave an idle suspension to the next wake. <code>idleSuspended</code> reports it, and
+<code>locked</code> stays false during it. A context that has never run is not touched, so the
+autoplay unlock works as before; if a wake is refused, the gesture unlock takes over.
+The <code>suspend</code> and <code>resume</code> events fire for idle transitions as for any other. If
+other code resumes the context directly, the idle suspension simply ends. Audio
+rendered by your own nodes on the context is invisible to the tracker: report it
+with <code>noteActivity()</code> (wakes and restarts the idle period) or <code>holdAwake()</code>.</p>
 <h2 id="output-device-selection" class="tsd-anchor-link">Output Device Selection<a href="#output-device-selection" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p><code>setOutputDevice(sinkId)</code> delegates to the supplied context's runtime <code>setSinkId</code>
 capability. <code>outputDevice</code> reads its current sink: <code>''</code> means the system default,
@@ -1050,6 +1076,7 @@ HTML element at its end can restart it from zero under the browser's media rules
 <li><a href="#per-playback-early-reflections"><span>Per-<wbr/>playback early reflections</span></a></li>
 <li><a href="#mobile-autoplay-handling"><span>Mobile <wbr/>Autoplay <wbr/>Handling</span></a></li>
 <li><a href="#mobile-robustness-and-audio-sessions"><span>Mobile <wbr/>Robustness and <wbr/>Audio <wbr/>Sessions</span></a></li>
+<li><a href="#idle-suspend"><span>Idle <wbr/>Suspend</span></a></li>
 <li><a href="#output-device-selection"><span>Output <wbr/>Device <wbr/>Selection</span></a></li>
 <li><a href="#core-concepts"><span>Core <wbr/>Concepts</span></a></li>
 <li>
