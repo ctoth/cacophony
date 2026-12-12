@@ -17,6 +17,13 @@ someone upgrading, not as a commit message. `npm version` stamps the release; se
 
 ## [Unreleased]
 
+### Added
+- `RuntimeOptions.idleSuspendMs` suspends a running real-time context after that many milliseconds with no voice playing, no wake hold held and no scheduled automation (fades, ramps, glides, smoothing) left to finish, so a page left open with nothing playing releases the platform audio stream and timers. Off by default. Every play, stream start and automation call wakes the context first, and concurrent wakes share one `resume()`. An idle suspension is separate from a user `pause()`: it never resumes over a pause, and visible-page recovery and gestures leave it to the next wake. A context that has never run is never idle-suspended.
+- `Cacophony.wake()`, `Cacophony.holdAwake(reason)` (returns its release function), `Cacophony.noteActivity()` (wake and restart the idle period for audio Cacophony cannot see, such as a third-party synth rendering into the context), `Cacophony.wakeHolds` and `Cacophony.idleSuspended`.
+
+### Changed
+- `Cacophony.locked` is false while the context is idle-suspended, since the next play wakes it without a gesture.
+
 ## [0.42.1] - 2026-11-29
 
 ### Fixed

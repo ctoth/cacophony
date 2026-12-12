@@ -76,6 +76,7 @@ export class PcmStreamPlayback extends BasePlayback {
     if (this.isPlaying) {
       return [this];
     }
+    void this.noteActivity();
     applyPlayOptions(this, this.context, options);
     if (options?.fadeIn !== undefined) void this.fadeIn(options.fadeIn, options.fadeType);
     const isResume = this.isPaused;

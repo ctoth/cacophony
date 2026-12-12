@@ -1,6 +1,7 @@
 import type { FadeType } from "./cacophony";
 import type { GainNode } from "./context";
 import type { FilterManager } from "./filters";
+import { noteAutomation } from "./idleSuspend";
 
 export type VolumeCloneOverrides = {
   volume?: number;
@@ -126,6 +127,7 @@ export function VolumeMixin<TBase extends Constructor>(Base: TBase) {
       } else {
         node.gain.linearRampToValueAtTime(value, endTime);
       }
+      noteAutomation(node.context, endTime);
 
       if ("startRendering" in node.context) {
         if (value === 0 && type === "exponential") {

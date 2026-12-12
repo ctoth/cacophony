@@ -1,6 +1,7 @@
 import type { PanType, Position } from "./cacophony";
 import type { AudioParam, BaseContext, PannerNode, StereoPannerNode } from "./context";
 import type { FilterManager } from "./filters";
+import { noteAutomation, TARGET_SETTLE_TIME_CONSTANTS } from "./idleSuspend";
 import { type SpatialOptions, validateSpatialOptions } from "./playOptions";
 import { SpatialAutomation, validateSpatialSmoothingTau } from "./spatialAutomation";
 
@@ -109,13 +110,11 @@ export function PannerMixin<TBase extends Constructor>(Base: TBase) {
     }
 
     private writeSpatialParam(param: AudioParam, value: number, scheduled = false): void {
-      this.spatialAutomation.write(
-        param,
-        value,
-        this.panner!.context.currentTime,
-        this._spatialSmoothingActive ? this.spatialSmoothingTau : 0,
-        scheduled,
-      );
+      const context = this.panner!.context;
+      const now = context.currentTime;
+      const tau = this._spatialSmoothingActive ? this.spatialSmoothingTau : 0;
+      this.spatialAutomation.write(param, value, now, tau, scheduled);
+      if (tau > 0) noteAutomation(context, now + TARGET_SETTLE_TIME_CONSTANTS * tau);
     }
 
     get panType(): PanType {

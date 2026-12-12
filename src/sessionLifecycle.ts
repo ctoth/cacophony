@@ -5,6 +5,8 @@ import type { CacophonyLogger } from "./logger";
 export interface SessionLifecycleOptions {
   context: BaseContext;
   isUserPaused: () => boolean;
+  /** An idle suspension is deliberate; visible-page recovery leaves it to the next wake. */
+  isIdleSuspended?: () => boolean;
   onStateChange: (state: string) => void;
   onDeviceChange: (event: DeviceChangeEvent) => void;
   onClosed: () => void;
@@ -14,7 +16,7 @@ export interface SessionLifecycleOptions {
 /** Observe browser sessions and attempt visible-page recovery. @internal */
 export function installSessionLifecycle(options: SessionLifecycleOptions): () => void {
   if (typeof document === "undefined" || typeof navigator === "undefined") return () => {};
-  const { context, isUserPaused, onStateChange, onDeviceChange, onClosed, logger } = options;
+  const { context, isUserPaused, isIdleSuspended, onStateChange, onDeviceChange, onClosed, logger } = options;
   const observable = context as BaseContext & {
     state?: string;
     addEventListener?: (type: string, listener: () => void) => void;
@@ -35,6 +37,7 @@ export function installSessionLifecycle(options: SessionLifecycleOptions): () =>
       recovering ||
       !hasRun ||
       isUserPaused() ||
+      isIdleSuspended?.() ||
       doc.visibilityState !== "visible" ||
       (observable.state !== "suspended" && observable.state !== "interrupted") ||
       typeof context.resume !== "function"

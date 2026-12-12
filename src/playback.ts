@@ -34,6 +34,7 @@ import type {
   PannerNode,
   SourceNode,
 } from "./context";
+import { noteAutomation } from "./idleSuspend";
 import type { HrtfPannerOptions, PanCloneOverrides, ThreeDOptions } from "./pannerMixin";
 import { applyPlayOptions, validatePlayOptions, validateSpatialOptions } from "./playOptions";
 import { type ReflectionImage, Reflections, validateReflectionImages } from "./reflections";
@@ -561,6 +562,7 @@ export class Playback extends BasePlayback implements BaseSound {
         param.cancelScheduledValues(now);
         param.setValueAtTime(this.rateAt(now), now);
         param.linearRampToValueAtTime(to, end);
+        noteAutomation(this.context, end);
         this._rateParamRamped = param;
       } else {
         // Only a param this playback ramped carries events that must be cleared.
@@ -678,6 +680,9 @@ export class Playback extends BasePlayback implements BaseSound {
       return [this];
     }
 
+    // Wake an idle-suspended context before any source starts. A buffer source
+    // started now waits on the frozen clock; a media element waits for the wake.
+    const wake = this.noteActivity();
     this._cancelPrepareSeek?.();
     this._scheduledStop = undefined;
 
@@ -702,7 +707,7 @@ export class Playback extends BasePlayback implements BaseSound {
           if (this.source.mediaElement.currentTime !== this._offset) {
             this.source.mediaElement.currentTime = this._offset;
           }
-          mediaPlayPromise = this.source.mediaElement.play();
+          mediaPlayPromise = this.startMediaElement(this.source.mediaElement, wake);
         } else {
           // For non-mediaElement sources, we need to recreate and start the source
           this.recreateSource();
@@ -719,7 +724,7 @@ export class Playback extends BasePlayback implements BaseSound {
           if (this.source.mediaElement.currentTime !== this._offset) {
             this.source.mediaElement.currentTime = this._offset;
           }
-          mediaPlayPromise = this.source.mediaElement.play();
+          mediaPlayPromise = this.startMediaElement(this.source.mediaElement, wake);
         } else if ("start" in this.source) {
           this.recreateSource();
           if (!this.startBufferSource(options?.at ?? 0)) {
@@ -776,6 +781,16 @@ export class Playback extends BasePlayback implements BaseSound {
       });
       throw error;
     }
+  }
+
+  /**
+   * Start a media element, after an idle wake when one is in flight so the
+   * element's first samples are not rendered into a suspended graph. A pause or
+   * stop during the wake cancels the start.
+   */
+  private startMediaElement(element: HTMLMediaElement, wake: Promise<void> | undefined): Promise<void> {
+    if (!wake) return element.play();
+    return wake.then(() => (this._mediaPlayPromise === undefined ? undefined : element.play()));
   }
 
   protected override emitPlayStarted(isResume: boolean): void {
