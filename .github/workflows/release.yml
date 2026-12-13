@@ -34,5 +34,7 @@ jobs:
       - name: Create Release
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
+        with:
+          body_path: ${{ runner.temp }}/release-notes.md
       - name: Publish to NPM
         run: npm publish --provenance --access public
