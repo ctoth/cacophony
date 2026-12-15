@@ -217,6 +217,7 @@ export class Sound extends RoutableSource implements BaseSound {
     if (this.playbacks.some((playback) => playback.state === "stopped")) {
       this.playbacks = this.playbacks.filter((playback) => {
         if (playback.state !== "stopped") return true;
+        this._releaseHoldings(playback);
         this._unsubscribeFromPlayback(playback);
         this._detachPlaybackOutput(playback);
         return false;
@@ -267,11 +268,6 @@ export class Sound extends RoutableSource implements BaseSound {
       createdPlayback = playback;
       playback.outputNode.connect(primaryTargetNode);
       this._preparePlayback(playback);
-      this._holdings.sources.push(source);
-      this._holdings.gainNodes.push(gainNode, playback.outputNode);
-      if ("mediaElement" in source && source.mediaElement) {
-        this._holdings.mediaElements.push(source.mediaElement);
-      }
       playback.setGainNode(gainNode);
       playback.volume = this.volume;
       playback.playbackRate = this.playbackRate;
@@ -358,6 +354,10 @@ export class Sound extends RoutableSource implements BaseSound {
 
   private _subscribeToPlayback(playback: Playback): void {
     if (this._playbackUnsubscribes.has(playback)) return;
+    const source = playback.source!;
+    this._holdings.sources.push(source);
+    this._holdings.gainNodes.push(playback.gainNode!, playback.outputNode);
+    if ("mediaElement" in source) this._holdings.mediaElements.push(source.mediaElement);
     // Set up event propagation from playback to sound. Each listener captures
     // `this` and is registered on the playback's own emitter — so the
     // playback holds a reference back to the Sound for the lifetime of the
@@ -391,6 +391,35 @@ export class Sound extends RoutableSource implements BaseSound {
     this._playbackUnsubscribes.set(playback, [unsubEnded, unsubError, clearLoopCallback]);
   }
 
+  /** @internal A buffer voice creates a fresh one-shot source on every start. */
+  _replaceHeldSource(previous: SourceNode, next: SourceNode): void {
+    const index = this._holdings.sources.indexOf(previous);
+    if (index !== -1) this._holdings.sources[index] = next;
+  }
+
+  private _releaseHoldings(playback: Playback): void {
+    const source = playback.source;
+    if (!source) return;
+    const { sources, gainNodes, mediaElements } = this._holdings;
+    const index = sources.indexOf(source);
+    if (index === -1) return;
+    sources.splice(index, 1);
+    // Each held source owns an adjacent volume/output pair in admission order.
+    gainNodes.splice(index * 2, 2);
+    if ("mediaElement" in source) {
+      const mediaIndex = mediaElements.indexOf(source.mediaElement);
+      if (mediaIndex !== -1) mediaElements.splice(mediaIndex, 1);
+    }
+  }
+
+  /** @internal A destroyed voice must not receive any more Sound broadcasts. */
+  _releasePlayback(playback: Playback): void {
+    this._releaseHoldings(playback);
+    this._unsubscribeFromPlayback(playback);
+    const index = this.playbacks.indexOf(playback);
+    if (index !== -1) this.playbacks.splice(index, 1);
+  }
+
   private _unsubscribeFromPlayback(playback: Playback): void {
     const unsubs = this._playbackUnsubscribes.get(playback);
     if (!unsubs) {
@@ -409,9 +438,6 @@ export class Sound extends RoutableSource implements BaseSound {
 
   play(options?: PlayOptions): ReturnType<this["preplay"]> {
     this.validatePlayOptions(options);
-    const sourcesLen = this._holdings.sources.length;
-    const gainNodesLen = this._holdings.gainNodes.length;
-    const mediaElementsLen = this._holdings.mediaElements.length;
 
     const playbacks = this.preplay() as ReturnType<this["preplay"]>;
 
@@ -436,15 +462,7 @@ export class Sound extends RoutableSource implements BaseSound {
         // Sound→playback listener subscriptions. Remove both so the failed
         // playback is not re-touched by subsequent resume()/loop() iterations
         // and so the closure cycle is broken on the throw path too.
-        const idx = this.playbacks.indexOf(playback);
-        if (idx !== -1) {
-          this.playbacks.splice(idx, 1);
-        }
-        this._unsubscribeFromPlayback(playback);
         playback.cleanup();
-        this._holdings.sources.length = sourcesLen;
-        this._holdings.gainNodes.length = gainNodesLen;
-        this._holdings.mediaElements.length = mediaElementsLen;
         throw error;
       }
     }
@@ -538,6 +556,11 @@ export class Sound extends RoutableSource implements BaseSound {
     return new Sound(this.url, stretched, this.context, this.globalGainNode, "buffer", this.panType, this._cacophony);
   }
 
+  /** @internal Validate a broadcast before changing this sound or any of its peers. */
+  _validateLoopCount(loopCount: LoopCount): void {
+    for (const playback of this.playbacks) playback._validateLoopCount(loopCount);
+  }
+
   /**
    * Sets or retrieves the loop behavior for the sound.
    * If loopCount is provided, the sound will loop the specified number of times.
@@ -551,7 +574,7 @@ export class Sound extends RoutableSource implements BaseSound {
     if (loopCount === undefined) {
       return this.loopCount;
     }
-    for (const playback of this.playbacks) playback._validateLoopCount(loopCount);
+    this._validateLoopCount(loopCount);
     this.loopCount = loopCount;
     this.playbacks.forEach((p) => p.loop(loopCount));
     return this.loopCount;
@@ -617,15 +640,9 @@ export class Sound extends RoutableSource implements BaseSound {
     this._holdings.sources.length = 0;
     this._holdings.gainNodes.length = 0;
     this._holdings.mediaElements.length = 0;
-    // Explicitly tear down the Sound→playback listener subscriptions before
-    // calling p.cleanup() — p.cleanup()'s removeAllListeners() also clears
-    // them, but doing it here keeps the closure cycle's break point local to
-    // Sound and ensures the WeakMap entries are released promptly.
-    this.playbacks.forEach((p) => {
-      this._unsubscribeFromPlayback(p);
-      p.cleanup();
-    });
+    const voices = this.playbacks;
     this.playbacks = [];
+    for (const voice of voices) voice.cleanup();
     this.eventEmitter.removeAllListeners();
     super.cleanup();
   }

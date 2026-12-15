@@ -20,6 +20,17 @@ someone upgrading, not as a commit message. `npm version` stamps the release; se
 ### Fixed
 
 - Decoded voices fade before their final sample when played with `fadeOut`.
+- Offline fade stops now render the fade before stopping the source.
+- Sounds release audio nodes held for cleanup when voices leave the playback list.
+- Cloned playbacks inherit aux sends and forward events to the owning Sound.
+- Routing back to master after bus destruction reconnects voices started on the old bus.
+- PCM producers waiting for drain can resume when a rejected chunk prevents reaching startup latency.
+- Cleaning up a synth stops its oscillators and releases its voices and listeners.
+- Successful data URL decodes now emit `loadingComplete` with the audio size and duration.
+- Audio data URLs preserve binary bytes in percent-encoded payloads.
+- A rejected group loop change leaves all member and group loop counts intact.
+- Pending fade stops leave newer voices and replayed starts alone.
+- Cleaning up a playback no longer interrupts controls on its siblings.
 - Synth voices retain bulk oscillator updates when playback resumes.
 - Draining to a destroyed bus now rejects before removing any existing sends.
 

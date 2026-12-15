@@ -946,21 +946,33 @@ export class Playback extends BasePlayback implements BaseSound {
     else gain.linearRampToValueAtTime(0, end);
   }
 
+  override _scheduleOfflineFadeStop(duration: number): boolean {
+    const source = this.source;
+    if (!this.isPlaying || !this.context.startRendering || !source || !("stop" in source)) return false;
+    const at = Math.min(this._scheduledStop?.at ?? Infinity, this.context.currentTime + duration / 1000);
+    source.stop(at);
+    this._scheduledStop = { source, at };
+    return true;
+  }
+
   /**
    * Fades out then stops the playback.
    * @param {number} duration - The fade-out duration in milliseconds.
    * @param {FadeType} type - The fade curve type. Defaults to "linear".
-   * @returns {Promise<void>} Resolves when the fade completes and playback is stopped.
+   * @returns {Promise<void>} Resolves after stopping, or after scheduling the fade and stop offline.
    */
   stopWithFade(duration: number, type?: FadeType): Promise<void> {
+    const generation = this._startGeneration;
     // Guard the chained stop: if an external stop()/cleanup() runs between
     // the fade resolving and this .then, the chained stop() would otherwise
     // throw against torn-down state ("Cannot stop a sound that has been
     // cleaned up"). cancelFade() inside stop()/cleanup() resolves the fade
     // promise synchronously, so this .then will still fire -- the guard
     // makes it a no-op when the playback is already stopped or cleaned up.
-    return this.fadeOut(duration, type).then(() => {
-      if (this._state !== "stopped" && this.source) {
+    const fade = this.fadeOut(duration, type);
+    if (this._startGeneration === generation && this._scheduleOfflineFadeStop(duration)) return fade;
+    return fade.then(() => {
+      if (this._startGeneration === generation && this._state !== "stopped" && this.source) {
         this.stop();
       }
     });
@@ -1147,10 +1159,7 @@ export class Playback extends BasePlayback implements BaseSound {
   }
 
   private removeFromOrigin(): void {
-    const idx = this.origin.playbacks.indexOf(this);
-    if (idx !== -1) {
-      this.origin.playbacks.splice(idx, 1);
-    }
+    this.origin._releasePlayback(this);
   }
 
   private recreateSource() {
@@ -1167,7 +1176,9 @@ export class Playback extends BasePlayback implements BaseSound {
         }
         this.source.disconnect();
       }
+      const previous = this.source;
       this.source = this.context.createBufferSource();
+      if (previous) this.origin._replaceHeldSource(previous, this.source);
       this._scheduledStop = undefined;
       this.source.buffer = this.buffer;
       this.setEffectChainEndpoints(this.source, this.panner);
@@ -1215,6 +1226,7 @@ export class Playback extends BasePlayback implements BaseSound {
     if (!this.source) {
       return; // Already cleaned up
     }
+    this.removeFromOrigin();
     if ("mediaElement" in this.source && this.source.mediaElement) {
       const mediaElement = this.source.mediaElement;
       mediaElement.pause();
@@ -1567,7 +1579,6 @@ export class Playback extends BasePlayback implements BaseSound {
     }
     const loopCount = overrides.loopCount !== undefined ? overrides.loopCount : this.loopCount;
     const clone = new Playback(this.origin, source, gainNode);
-    clone.outputNode.connect(this.origin._resolveRouteTargetNode());
 
     // Copy all relevant properties
     clone.loopCount = loopCount;
@@ -1615,13 +1626,15 @@ export class Playback extends BasePlayback implements BaseSound {
       });
     }
 
-    // If the original is playing, start the clone
-    if (this._state === "playing") {
-      clone.play();
+    // Subscribe and route before play can synchronously notify observers.
+    try {
+      this.origin._readmitPlayback(clone);
+      if (this._state === "playing") clone.play();
+      return clone;
+    } catch (error) {
+      clone.cleanup();
+      throw error;
     }
-
-    this.origin.playbacks.push(clone);
-    return clone;
   }
 }
 

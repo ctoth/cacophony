@@ -149,11 +149,12 @@ export function PlaybackContainer<TBase extends Constructor>(Base: TBase) {
      */
 
     stop() {
-      this.playbacks.forEach((p) => {
+      const voices = this.playbacks;
+      this.playbacks = [];
+      voices.forEach((p) => {
         p.stop();
         p.cleanup();
       });
-      this.playbacks = [];
     }
 
     /**
@@ -311,10 +312,29 @@ export function PlaybackContainer<TBase extends Constructor>(Base: TBase) {
      * Fades out all playbacks then stops them.
      * @param {number} duration - The fade-out duration in milliseconds.
      * @param {FadeType} type - The fade curve type. Defaults to "linear".
-     * @returns {Promise<void>} Resolves when the fade completes and all playbacks are stopped.
+     * @returns {Promise<void>} Resolves after stopping, or after scheduling fades and stops offline.
      */
     stopWithFade(duration: number, type?: FadeType): Promise<void> {
-      return this.fadeOut(duration, type).then(() => this.stop());
+      const starts = new Map(this.playbacks.map((voice) => [voice, voice._startGeneration]));
+      const fade = this.fadeOut(duration, type);
+      for (const [voice, generation] of starts) {
+        if (voice._startGeneration === generation && voice._scheduleOfflineFadeStop(duration)) starts.delete(voice);
+      }
+      return fade.then(() => {
+        if (!starts.size) return;
+        if (this.playbacks.every((voice) => starts.get(voice) === voice._startGeneration)) {
+          this.stop();
+          return;
+        }
+        for (const [voice, generation] of starts) {
+          if (voice._startGeneration !== generation || !this.playbacks.includes(voice)) continue;
+          voice.stop();
+          if (voice._startGeneration !== generation) continue;
+          voice.cleanup();
+          const index = this.playbacks.indexOf(voice);
+          if (index !== -1) this.playbacks.splice(index, 1);
+        }
+      });
     }
   }
   return PlaybackContainer;
