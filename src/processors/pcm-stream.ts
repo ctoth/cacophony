@@ -3,6 +3,7 @@ import { PcmStreamEngine, type PcmStreamEngineOptions } from "./pcm-stream-core"
 type PcmStreamCommand =
   | { type: "write"; samples: Float32Array }
   | { type: "play" }
+  | { type: "flush" }
   | { type: "pause" }
   | { type: "stop" }
   | { type: "end" };
@@ -32,6 +33,9 @@ export class PcmStreamWorkletProcessor extends AudioWorkletProcessor {
           if (!this.engine.writeInterleaved(command.samples)) {
             this.port.postMessage({ type: "overflow" });
           }
+          break;
+        case "flush":
+          this.engine.flush();
           break;
         case "play":
           this.engine.play();
