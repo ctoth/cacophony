@@ -1123,7 +1123,9 @@ export class Playback extends BasePlayback implements BaseSound {
         }
         this.source.disconnect();
       }
+      const previous = this.source;
       this.source = this.context.createBufferSource();
+      if (previous) this.origin._replaceHeldSource(previous, this.source);
       this._scheduledStop = undefined;
       this.source.buffer = this.buffer;
       this.setEffectChainEndpoints(this.source, this.panner);
