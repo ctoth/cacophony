@@ -17,6 +17,10 @@ someone upgrading, not as a commit message. `npm version` stamps the release; se
 
 ## [Unreleased]
 
+### Fixed
+
+- A rejected group loop change leaves all member and group loop counts intact.
+
 ## [0.43.0] - 2026-12-12
 
 ### Added

@@ -172,6 +172,7 @@ export class Group implements BaseSound {
     if (loopCount === undefined) {
       return this.loopCount;
     }
+    for (const sound of this.sounds) sound._validateLoopCount(loopCount);
     this.loopCount = loopCount;
     this.sounds.forEach((sound) => sound.loop(loopCount));
     return this.loopCount;
