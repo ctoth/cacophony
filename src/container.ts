@@ -149,11 +149,12 @@ export function PlaybackContainer<TBase extends Constructor>(Base: TBase) {
      */
 
     stop() {
-      this.playbacks.forEach((p) => {
+      const voices = this.playbacks;
+      this.playbacks = [];
+      voices.forEach((p) => {
         p.stop();
         p.cleanup();
       });
-      this.playbacks = [];
     }
 
     /**
