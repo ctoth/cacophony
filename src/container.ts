@@ -312,11 +312,16 @@ export function PlaybackContainer<TBase extends Constructor>(Base: TBase) {
      * Fades out all playbacks then stops them.
      * @param {number} duration - The fade-out duration in milliseconds.
      * @param {FadeType} type - The fade curve type. Defaults to "linear".
-     * @returns {Promise<void>} Resolves when the fade completes and all playbacks are stopped.
+     * @returns {Promise<void>} Resolves after stopping, or after scheduling fades and stops offline.
      */
     stopWithFade(duration: number, type?: FadeType): Promise<void> {
       const starts = new Map(this.playbacks.map((voice) => [voice, voice._startGeneration]));
-      return this.fadeOut(duration, type).then(() => {
+      const fade = this.fadeOut(duration, type);
+      for (const [voice, generation] of starts) {
+        if (voice._startGeneration === generation && voice._scheduleOfflineFadeStop(duration)) starts.delete(voice);
+      }
+      return fade.then(() => {
+        if (!starts.size) return;
         if (this.playbacks.every((voice) => starts.get(voice) === voice._startGeneration)) {
           this.stop();
           return;

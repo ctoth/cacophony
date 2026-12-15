@@ -905,11 +905,20 @@ export class Playback extends BasePlayback implements BaseSound {
     this._fadeOutConfig = { duration, type: type ?? "linear" };
   }
 
+  override _scheduleOfflineFadeStop(duration: number): boolean {
+    const source = this.source;
+    if (!this.isPlaying || !this.context.startRendering || !source || !("stop" in source)) return false;
+    const at = Math.min(this._scheduledStop?.at ?? Infinity, this.context.currentTime + duration / 1000);
+    source.stop(at);
+    this._scheduledStop = { source, at };
+    return true;
+  }
+
   /**
    * Fades out then stops the playback.
    * @param {number} duration - The fade-out duration in milliseconds.
    * @param {FadeType} type - The fade curve type. Defaults to "linear".
-   * @returns {Promise<void>} Resolves when the fade completes and playback is stopped.
+   * @returns {Promise<void>} Resolves after stopping, or after scheduling the fade and stop offline.
    */
   stopWithFade(duration: number, type?: FadeType): Promise<void> {
     const generation = this._startGeneration;
@@ -919,7 +928,9 @@ export class Playback extends BasePlayback implements BaseSound {
     // cleaned up"). cancelFade() inside stop()/cleanup() resolves the fade
     // promise synchronously, so this .then will still fire -- the guard
     // makes it a no-op when the playback is already stopped or cleaned up.
-    return this.fadeOut(duration, type).then(() => {
+    const fade = this.fadeOut(duration, type);
+    if (this._startGeneration === generation && this._scheduleOfflineFadeStop(duration)) return fade;
+    return fade.then(() => {
       if (this._startGeneration === generation && this._state !== "stopped" && this.source) {
         this.stop();
       }

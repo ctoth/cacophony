@@ -197,6 +197,11 @@ export abstract class BasePlayback extends /* @__PURE__ */ PannerMixin(/* @__PUR
   abstract pause(): void;
   abstract stop(): void;
 
+  /** @internal Keep offline sources connected until the render clock reaches the fade endpoint. */
+  _scheduleOfflineFadeStop(_duration: number): boolean {
+    return false;
+  }
+
   /**
    * Gets the current lifecycle state without changing playback.
    */
