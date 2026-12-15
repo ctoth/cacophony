@@ -23,6 +23,20 @@ describe("Group class", () => {
     vi.restoreAllMocks();
   });
 
+  it.each([0, 1])("preflights loop changes when member %i has a restricted voice", async (index) => {
+    const buffer = new AudioBuffer({ length: 48000, sampleRate: 48000 });
+    const sounds = await Promise.all([cacophony.createSound(buffer), cacophony.createSound(buffer)]);
+    const mixed = new Group(sounds);
+    const voices = mixed.preplay();
+    voices[index].setLoopRegion(0, 0.75);
+    for (const voice of voices) voice.play();
+    expect(() => mixed.loop(2)).toThrow(/Clip bounds/);
+    expect(mixed.loop()).toBe(0);
+    expect(sounds.map((sound) => sound.loop())).toEqual([0, 0]);
+    expect(voices.map((voice) => voice.loopCount)).toEqual([0, 0]);
+    mixed.stop();
+  });
+
   it("can add and remove sounds from a group", () => {
     expect(group.sounds.length).toBe(2);
 

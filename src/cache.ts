@@ -597,11 +597,20 @@ export class AudioCache implements ICache {
         if (comma < 0) throw new Error("Malformed data URL");
         const header = url.slice(5, comma);
         const payload = url.slice(comma + 1);
-        const decoded = /;base64$/i.test(header) ? atob(payload) : decodeURIComponent(payload);
+        // Percent escapes represent individual octets, including non-UTF-8 audio bytes.
+        const decoded = /;base64$/i.test(header)
+          ? atob(payload)
+          : payload.replace(/%([0-9a-f]{2})/gi, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)));
         const bytes = Uint8Array.from(decoded, (character) => character.charCodeAt(0));
+        const size = bytes.byteLength;
         const buffer = await context.decodeAudioData(bytes.buffer);
         checkAbort(signal);
         memory.set(url, { buffer });
+        try {
+          callbacks?.onLoadingComplete?.({ url, duration: buffer.duration, size, timestamp: Date.now() });
+        } catch {
+          // A completion observer cannot turn a successful decode into a failure.
+        }
         return buffer;
       } catch (error) {
         callbacks?.onLoadingError?.({
