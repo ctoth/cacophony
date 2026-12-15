@@ -124,10 +124,21 @@ describe.each(["sound", "synth"] as const)("%s spatial broadcasts", (kind) => {
     source.stop();
   });
 
-  it("preflights cleaned voices before updating defaults or earlier voices", async () => {
+  it("broadcasts only to registered voices and preflights stale entries before mutation", async () => {
     const source = await makeSource(kind, "stereo");
     const [first] = source.play();
-    source.play()[0].cleanup();
+    const [second] = source.play();
+    second.cleanup();
+    if (kind === "sound") {
+      expect(source.playbacks).toEqual([first]);
+      source.stereoPan = 0.5;
+      expect(source.stereoPan).toBe(0.5);
+      expect(first.stereoPan).toBe(0.5);
+      source.stereoPan = 0;
+      // The public list can still contain a stale entry supplied by a caller.
+      const voices: (typeof second)[] = source.playbacks;
+      voices.push(second);
+    }
     expect(() => {
       source.stereoPan = 0.5;
     }).toThrow();

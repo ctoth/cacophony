@@ -135,6 +135,21 @@ describe("Synth class", () => {
     expect(unplayed.isPlaying).toBe(false);
   });
 
+  it("retains bulk oscillator updates on resume without changing unrelated voice settings", () => {
+    synth.oscillatorOptions = { frequency: 440, type: "sine", detune: 0 };
+    const [voice] = synth.play();
+    synth.oscillatorOptions = { frequency: 880, type: "triangle", detune: 100 };
+    synth.pause();
+    synth.resume();
+    expect([voice.frequency, voice.type, voice.detune]).toEqual([880, "triangle", 100]);
+    voice.type = "square";
+    synth.pause();
+    synth.oscillatorOptions = { frequency: 0, detune: 0 };
+    synth.resume();
+    expect([voice.frequency, voice.type, voice.detune]).toEqual([0, "square", 0]);
+    synth.stop();
+  });
+
   it("applies synth and playback changes made while paused when resumed", () => {
     const filter = audioContextMock.createBiquadFilter();
     filter.type = "lowpass";

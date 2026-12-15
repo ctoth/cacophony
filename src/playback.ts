@@ -1107,10 +1107,7 @@ export class Playback extends BasePlayback implements BaseSound {
   }
 
   private removeFromOrigin(): void {
-    const idx = this.origin.playbacks.indexOf(this);
-    if (idx !== -1) {
-      this.origin.playbacks.splice(idx, 1);
-    }
+    this.origin._releasePlayback(this);
   }
 
   private recreateSource() {
@@ -1175,6 +1172,7 @@ export class Playback extends BasePlayback implements BaseSound {
     if (!this.source) {
       return; // Already cleaned up
     }
+    this.removeFromOrigin();
     if ("mediaElement" in this.source && this.source.mediaElement) {
       const mediaElement = this.source.mediaElement;
       mediaElement.pause();

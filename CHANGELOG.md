@@ -20,6 +20,9 @@ someone upgrading, not as a commit message. `npm version` stamps the release; se
 ### Fixed
 
 - Pending fade stops leave newer voices and replayed starts alone.
+- Cleaning up a playback no longer interrupts controls on its siblings.
+- Synth voices retain bulk oscillator updates when playback resumes.
+- Draining to a destroyed bus now rejects before removing any existing sends.
 
 ## [0.43.0] - 2026-12-12
 

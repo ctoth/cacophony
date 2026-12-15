@@ -391,6 +391,13 @@ export class Sound extends RoutableSource implements BaseSound {
     this._playbackUnsubscribes.set(playback, [unsubEnded, unsubError, clearLoopCallback]);
   }
 
+  /** @internal A destroyed voice must not receive any more Sound broadcasts. */
+  _releasePlayback(playback: Playback): void {
+    this._unsubscribeFromPlayback(playback);
+    const index = this.playbacks.indexOf(playback);
+    if (index !== -1) this.playbacks.splice(index, 1);
+  }
+
   private _unsubscribeFromPlayback(playback: Playback): void {
     const unsubs = this._playbackUnsubscribes.get(playback);
     if (!unsubs) {
@@ -436,11 +443,6 @@ export class Sound extends RoutableSource implements BaseSound {
         // Sound→playback listener subscriptions. Remove both so the failed
         // playback is not re-touched by subsequent resume()/loop() iterations
         // and so the closure cycle is broken on the throw path too.
-        const idx = this.playbacks.indexOf(playback);
-        if (idx !== -1) {
-          this.playbacks.splice(idx, 1);
-        }
-        this._unsubscribeFromPlayback(playback);
         playback.cleanup();
         this._holdings.sources.length = sourcesLen;
         this._holdings.gainNodes.length = gainNodesLen;
@@ -617,15 +619,9 @@ export class Sound extends RoutableSource implements BaseSound {
     this._holdings.sources.length = 0;
     this._holdings.gainNodes.length = 0;
     this._holdings.mediaElements.length = 0;
-    // Explicitly tear down the Sound→playback listener subscriptions before
-    // calling p.cleanup() — p.cleanup()'s removeAllListeners() also clears
-    // them, but doing it here keeps the closure cycle's break point local to
-    // Sound and ensures the WeakMap entries are released promptly.
-    this.playbacks.forEach((p) => {
-      this._unsubscribeFromPlayback(p);
-      p.cleanup();
-    });
+    const voices = this.playbacks;
     this.playbacks = [];
+    for (const voice of voices) voice.cleanup();
     this.eventEmitter.removeAllListeners();
     super.cleanup();
   }
