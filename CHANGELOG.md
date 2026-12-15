@@ -19,6 +19,7 @@ someone upgrading, not as a commit message. `npm version` stamps the release; se
 
 ### Fixed
 
+- Routing back to master after bus destruction reconnects voices started on the old bus.
 - PCM producers waiting for drain can resume when a rejected chunk prevents reaching startup latency.
 - Cleaning up a synth stops its oscillators and releases its voices and listeners.
 - Successful data URL decodes now emit `loadingComplete` with the audio size and duration.
