@@ -17,6 +17,10 @@ someone upgrading, not as a commit message. `npm version` stamps the release; se
 
 ## [Unreleased]
 
+### Fixed
+
+- Successful data URL decodes now emit `loadingComplete` with the audio size and duration.
+
 ## [0.43.0] - 2026-12-12
 
 ### Added

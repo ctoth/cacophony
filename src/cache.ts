@@ -599,9 +599,15 @@ export class AudioCache implements ICache {
         const payload = url.slice(comma + 1);
         const decoded = /;base64$/i.test(header) ? atob(payload) : decodeURIComponent(payload);
         const bytes = Uint8Array.from(decoded, (character) => character.charCodeAt(0));
+        const size = bytes.byteLength;
         const buffer = await context.decodeAudioData(bytes.buffer);
         checkAbort(signal);
         memory.set(url, { buffer });
+        try {
+          callbacks?.onLoadingComplete?.({ url, duration: buffer.duration, size, timestamp: Date.now() });
+        } catch {
+          // A completion observer cannot turn a successful decode into a failure.
+        }
         return buffer;
       } catch (error) {
         callbacks?.onLoadingError?.({
