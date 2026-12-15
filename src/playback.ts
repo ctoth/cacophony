@@ -79,6 +79,8 @@ export class Playback extends BasePlayback implements BaseSound {
   private _mediaPreparationGate?: GainNode;
   _fadeInConfig?: { duration: number; type: FadeType; perLoop: boolean; targetVolume: number };
   _fadeOutConfig?: { duration: number; type: FadeType };
+  // Keep the terminal envelope independent of volume changes and fade-ins.
+  private _endGain?: GainNode;
   _loopEndCallback?: () => void;
   /**
    * Desired pitch-shift factor (1 = no shift, 2 = +1 octave, 0.5 = -1 octave).
@@ -379,7 +381,7 @@ export class Playback extends BasePlayback implements BaseSound {
       this._volumeTarget = next;
     }
     this._pannerFeed = pannerFeed;
-    super.setEffectChainEndpoints(this._mediaPreparationGate ?? input, volume);
+    super.setEffectChainEndpoints(this._mediaPreparationGate ?? input, this._endGain ?? volume);
     this.wireSendFeed();
   }
 
@@ -526,6 +528,7 @@ export class Playback extends BasePlayback implements BaseSound {
     this._rateRamp = { start: now, end: now + duration, from: duration > 0 ? this.rateAt(now) : rate, to: rate };
     this._playbackRate = rate;
     this.applyRateToSource();
+    if (this.isPlaying) this.scheduleEndFade();
   }
 
   /** Rate on the render clock at time `t` under the current ramp. */
@@ -623,7 +626,7 @@ export class Playback extends BasePlayback implements BaseSound {
       // Final iteration -- emit ended, then either fade out or stop immediately
       this.emit("ended", undefined);
       if (this.source !== source || this._state !== "playing") return;
-      if (this._fadeOutConfig) {
+      if (this._fadeOutConfig && "mediaElement" in source) {
         // Guard the chained stop: an external stop()/cleanup() between the
         // fade resolving and this .then would otherwise run stop()/source
         // access against torn-down state. cancelFade() in stop()/cleanup()
@@ -754,6 +757,7 @@ export class Playback extends BasePlayback implements BaseSound {
       } else {
         // For buffer sources, state transition is immediate (start() is synchronous)
         this._startTime = Math.max(options?.at ?? this.context.currentTime, this.context.currentTime);
+        this.scheduleEndFade();
         this.emitPlayStarted(isResume);
       }
 
@@ -903,6 +907,43 @@ export class Playback extends BasePlayback implements BaseSound {
   configureFadeOut(duration: number, type?: FadeType): void {
     if (this._scheduledStop) throw new Error("An absolute end cannot use an ended-time fade-out");
     this._fadeOutConfig = { duration, type: type ?? "linear" };
+    if (this.isPlaying) this.scheduleEndFade();
+  }
+
+  /** Invert the same piecewise-linear rate integral used for currentTime. */
+  private bufferEndTime(): number {
+    const distance = Math.max(0, (this._clipRegion?.end ?? this.duration) - this._offset);
+    const start = this._startTime;
+    const { end, to } = this._rateRamp;
+    if (end <= start) return start + distance / to;
+    const duringRamp = this.elapsedSourceTime(end);
+    if (distance >= duringRamp) return end + (distance - duringRamp) / to;
+    const initial = this.rateAt(start);
+    const slope = (to - initial) / (end - start);
+    // Rationalizing the positive root avoids division by zero at constant rate.
+    return start + (2 * distance) / (initial + Math.sqrt(Math.max(0, initial * initial + 2 * slope * distance)));
+  }
+
+  private scheduleEndFade(): void {
+    const config = this._fadeOutConfig;
+    if (!config || !this.buffer || !this.source || !this.gainNode || !this.panner) return;
+    const final = this.loopCount !== "infinite" && this.currentLoop >= this.loopCount;
+    if (!this._endGain) {
+      if (!final || !config.duration) return;
+      this._endGain = this.context.createGain();
+      this._endGain.connect(this.gainNode);
+      this.setEffectChainEndpoints(this.source, this.panner);
+    }
+    const gain = this._endGain.gain;
+    const now = this.context.currentTime;
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(1, now);
+    if (!final || !config.duration) return;
+    const end = this.bufferEndTime();
+    if (end <= now) return;
+    gain.setValueAtTime(1, Math.max(now, this._startTime, end - config.duration / 1000));
+    if (config.type === "exponential") gain.exponentialRampToValueAtTime(0.0001, end);
+    else gain.linearRampToValueAtTime(0, end);
   }
 
   override _scheduleOfflineFadeStop(duration: number): boolean {
@@ -1215,6 +1256,8 @@ export class Playback extends BasePlayback implements BaseSound {
     super.cleanup();
     this._mediaPreparationGate?.disconnect();
     this._mediaPreparationGate = undefined;
+    this._endGain?.disconnect();
+    this._endGain = undefined;
     this._bandStage?.destroy();
     this._bandStage = undefined;
     this._reflections?.destroy();
@@ -1286,6 +1329,7 @@ export class Playback extends BasePlayback implements BaseSound {
         this._startTime = restartAt;
         this.recreateSource();
         this.startBufferSource(restartAt);
+        this.scheduleEndFade();
         return this.loopCount;
       }
       if (changesInfiniteMode && this._state === "playing" && "buffer" in this.source) {
@@ -1303,6 +1347,7 @@ export class Playback extends BasePlayback implements BaseSound {
       mediaElement.loop = this.loopCount === "infinite";
     } else if ("loop" in this.source) {
       this.configureBufferLoopSource();
+      if (this.isPlaying) this.scheduleEndFade();
     } else {
       throw new Error("Unsupported source type");
     }

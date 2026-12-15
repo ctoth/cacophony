@@ -19,6 +19,7 @@ someone upgrading, not as a commit message. `npm version` stamps the release; se
 
 ### Fixed
 
+- Decoded voices fade before their final sample when played with `fadeOut`.
 - Offline fade stops now render the fade before stopping the source.
 - Sounds release audio nodes held for cleanup when voices leave the playback list.
 - Cloned playbacks inherit aux sends and forward events to the owning Sound.

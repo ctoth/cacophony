@@ -1,5 +1,7 @@
 import { AudioBuffer } from "standardized-audio-context-mock";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { nodeBackendAvailable } from "./backend-available";
+import { createOfflineNodeCacophony } from "./node";
 import type { Playback } from "./playback";
 import { cacophony } from "./setupTests";
 import type { Sound } from "./sound";
@@ -398,6 +400,53 @@ describe("Playback per-loop fadeIn", () => {
 
 // --- Cycle 5: Playback fadeOut on natural end ---
 
+describe.skipIf(!nodeBackendAvailable)("decoded final fades", () => {
+  it.each([
+    "normal",
+    "scheduled",
+    "rate change",
+    "rate ramp",
+    "clip",
+  ])("attenuates the final audible frames (%s)", async (mode) => {
+    const { cacophony: engine, context } = await createOfflineNodeCacophony({
+      length: 60000,
+      sampleRate: 48000,
+      quiet: true,
+    });
+    const buffer = context.createBuffer(1, 48000, 48000);
+    buffer.copyToChannel(new Float32Array(48000).fill(0.5), 0);
+    const sound = await engine.createSound(buffer, "buffer", "stereo");
+    try {
+      const [voice] = sound.preplay();
+      if (mode === "scheduled") voice.seek(0.25);
+      if (mode === "clip") voice.setLoopRegion(0, 0.75);
+      voice.play({ fadeOut: 250, at: mode === "scheduled" ? 0.125 : 0 });
+      if (mode === "rate change") voice.playbackRate = 2;
+      if (mode === "rate ramp") voice.setPlaybackRate(2, 500);
+      const end =
+        mode === "normal"
+          ? 48000
+          : mode === "scheduled"
+            ? 42000
+            : mode === "rate change"
+              ? 24000
+              : mode === "clip"
+                ? 36000
+                : 30000;
+      const audio = await context.startRendering();
+      const samples = new Float32Array(audio.length);
+      audio.copyFromChannel(samples, 0);
+      expect(samples[end - 12000]).toBeCloseTo(Math.SQRT1_2 / 2, 4);
+      expect(samples[end - 6000]).toBeCloseTo(Math.SQRT1_2 / 4, 4);
+      expect(Math.abs(samples[end - 1])).toBeLessThan(0.0001);
+      expect(samples.slice(end).every((v) => Math.abs(v) < 0.0001)).toBe(true);
+    } finally {
+      sound.cleanup();
+      engine.dispose();
+    }
+  });
+});
+
 describe("Playback fadeOut on natural end", () => {
   let sound: Sound;
   let buffer: AudioBuffer;
@@ -444,30 +493,19 @@ describe("Playback fadeOut on natural end", () => {
     expect(playback._fadeOutConfig!.type).toBe("linear");
   });
 
-  it("loopEnded on final iteration with fadeOut config fades then stops", async () => {
+  it("schedules the decoded fade on the final iteration and stops immediately at ended", () => {
     playback.loopCount = 1;
-    playback.currentLoop = 1;
     playback.configureFadeOut(500);
-
-    const gain = playback.gainNode!.gain;
-    const rampCountBefore = gain.linearRampToValueAtTime.callCount;
-
-    // Trigger loopEnded -- currentLoop becomes 2, exceeds loopCount 1
+    expect(playback["_endGain"]).toBeUndefined();
     playback.loopEnded();
-
-    // Should have initiated a fade-out (linear ramp scheduled)
-    expect(gain.linearRampToValueAtTime.callCount).toBeGreaterThan(rampCountBefore);
-    // Playback should still be playing (not stopped yet -- fade is in progress)
+    expect(
+      playback["_endGain"]!.gain.linearRampToValueAtTime.calledWith(
+        0,
+        cacophony.context.currentTime + playback.duration,
+      ),
+    ).toBe(true);
     expect(playback.isPlaying).toBe(true);
-
-    // Drive the fade-then-stop chain to completion naturally. The chained
-    // .then(() => stop()) is guarded against torn-down state, so afterEach's
-    // sound.stop() will not race the resolution: either this drain stops it
-    // first, or cancelFade() in afterEach resolves the fade and the guarded
-    // .then becomes a no-op.
-    vi.advanceTimersByTime(500);
-    await Promise.resolve();
-    await Promise.resolve();
+    playback.loopEnded();
     expect(playback.isPlaying).toBe(false);
   });
 
@@ -476,8 +514,7 @@ describe("Playback fadeOut on natural end", () => {
     playback.currentLoop = 1;
     playback.configureFadeOut(500);
 
-    // Trigger loopEnded -- starts a fadeOut, then schedules stop() in .then
-    playback.loopEnded();
+    // Stop while the source still owns its final fade.
     expect(playback.isPlaying).toBe(true);
 
     // External stop() mid-fade. cancelFade() inside stop() resolves the fade
@@ -486,7 +523,8 @@ describe("Playback fadeOut on natural end", () => {
     expect(() => playback.stop()).not.toThrow();
     expect(playback.isPlaying).toBe(false);
 
-    // Flush the now-resolved fade promise's .then. Must be a no-op.
+    // A late ended callback must be a no-op.
+    playback.loopEnded();
     await Promise.resolve();
     await Promise.resolve();
     expect(playback.isPlaying).toBe(false);
