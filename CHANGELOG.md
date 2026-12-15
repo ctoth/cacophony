@@ -17,6 +17,10 @@ someone upgrading, not as a commit message. `npm version` stamps the release; se
 
 ## [Unreleased]
 
+### Fixed
+
+- Routing back to master after bus destruction reconnects voices started on the old bus.
+
 ## [0.43.0] - 2026-12-12
 
 ### Added

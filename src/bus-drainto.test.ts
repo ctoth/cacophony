@@ -7,7 +7,9 @@
 
 import { AudioBuffer } from "standardized-audio-context-mock";
 import { describe, expect, it, vi } from "vitest";
-import { cacophony, expectPath } from "./setupTests";
+import { nodeBackendAvailable } from "./backend-available";
+import { createOfflineNodeCacophony } from "./node";
+import { cacophony, expectNotReachable, expectPath } from "./setupTests";
 
 const buildSound = async () => {
   const buffer = new AudioBuffer({ length: 100, sampleRate: 44100 });
@@ -142,12 +144,36 @@ describe("Bus.destroy({ drainTo })", () => {
 });
 
 describe("Bus.drainTo: unregister on bus-identity change with unchanged resolved node", () => {
+  it.skipIf(!nodeBackendAvailable)("restores older voices exactly once alongside fallback voices", async () => {
+    const { cacophony: engine, context } = await createOfflineNodeCacophony({
+      length: 48000,
+      sampleRate: 48000,
+      quiet: true,
+    });
+    const buffer = context.createBuffer(1, 48000, 48000);
+    buffer.getChannelData(0).fill(0.5);
+    const sound = await engine.createSound(buffer, "buffer", "stereo");
+    try {
+      const bus = engine.createBus();
+      sound.routeTo(bus);
+      sound.play();
+      bus.destroy();
+      sound.play();
+      sound.routeTo(engine.master);
+      const audio = await context.startRendering();
+      expect(audio.getChannelData(0).every((sample) => Math.abs(sample - Math.SQRT1_2) < 1e-5)).toBe(true);
+    } finally {
+      sound.cleanup();
+      engine.dispose();
+    }
+  });
+
   it("rerouting off a destroyed bus to master unregisters the sound from the old bus", async () => {
     const sound = await buildSound();
     const busA = cacophony.createBus("identity-unreg-a");
     // Route a playing sound to busA; the sound registers in busA._routedSources.
     sound.routeTo(busA);
-    sound.play();
+    const [before] = sound.play();
     const routedSources = (busA as unknown as { _routedSources: Set<unknown> })._routedSources;
     expect(routedSources.has(sound)).toBe(true);
 
@@ -160,7 +186,12 @@ describe("Bus.drainTo: unregister on bus-identity change with unchanged resolved
     // newTargetNode (master -> globalGainNode) are EQUAL, so the old
     // node-equality early-return would have skipped the unregister. The fix
     // drives the unregister off the BUS-identity change instead.
+    const [after] = sound.play();
     sound.routeTo(cacophony.master);
+    for (const voice of [before, after]) {
+      expectPath(voice.outputNode, [], cacophony.master.input);
+      expectNotReachable(voice.outputNode, busA.input);
+    }
 
     // The sound is no longer leaked in busA's source-tracking.
     expect(routedSources.has(sound)).toBe(false);
