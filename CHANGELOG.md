@@ -19,6 +19,7 @@ someone upgrading, not as a commit message. `npm version` stamps the release; se
 
 ### Fixed
 
+- Decoded voices fade before their final sample when played with `fadeOut`.
 - Synth voices retain bulk oscillator updates when playback resumes.
 - Draining to a destroyed bus now rejects before removing any existing sends.
 
