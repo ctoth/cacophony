@@ -20,6 +20,12 @@ someone upgrading, not as a commit message. `npm version` stamps the release; se
 ### Fixed
 
 - Successful data URL decodes now emit `loadingComplete` with the audio size and duration.
+- Audio data URLs preserve binary bytes in percent-encoded payloads.
+- A rejected group loop change leaves all member and group loop counts intact.
+- Pending fade stops leave newer voices and replayed starts alone.
+- Cleaning up a playback no longer interrupts controls on its siblings.
+- Synth voices retain bulk oscillator updates when playback resumes.
+- Draining to a destroyed bus now rejects before removing any existing sends.
 
 ## [0.43.0] - 2026-12-12
 

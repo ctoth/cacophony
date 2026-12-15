@@ -235,6 +235,14 @@ describe("AudioCache storage and lifecycle", () => {
     expect(context.decodeAudioData).toHaveBeenCalledTimes(2);
   });
 
+  it("preserves percent-encoded binary audio including high bytes and UTF-8 sequences", async () => {
+    const bytes = new Uint8Array([0, 0xff, 0x80, 0xc3, 0xa9, 0x2b]);
+    const payload = Array.from(bytes, (b) => "%" + b.toString(16).padStart(2, "0")).join("");
+    await cache.getAudioBuffer(context, "data:audio/ogg," + payload);
+    expect(new Uint8Array(vi.mocked(context.decodeAudioData).mock.calls[0][0])).toEqual(bytes);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("reports malformed data URLs", async () => {
     const onLoadingError = vi.fn();
     await expect(cache.getAudioBuffer(context, "data:broken", undefined, { onLoadingError })).rejects.toThrow();

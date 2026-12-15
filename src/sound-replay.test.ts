@@ -37,6 +37,25 @@ describe("Sound readmission after reaping (#212)", () => {
     expectPath(voice._sendTap, [send], nextBus.input);
   });
 
+  it("removes a directly cleaned voice without breaking sibling controls", () => {
+    const [first] = sound.play();
+    const [second] = sound.play();
+    first.cleanup();
+    first.cleanup();
+    expect(sound.playbacks).toEqual([second]);
+    sound.volume = 0.5;
+    expect(second.volume).toBe(0.5);
+    sound.stop();
+    expect(second.source).toBeUndefined();
+  });
+
+  it.each(["cleanup", "stop"] as const)("releases all voices during Sound.%s", (action) => {
+    const voices = [sound.play()[0], sound.play()[0], sound.play()[0]];
+    sound[action]();
+    expect(voices.every((v) => !v.source)).toBe(true);
+    expect(sound.playbacks).toHaveLength(0);
+  });
+
   it("disconnects reaped output and sends without destroying replay state", () => {
     const bus = new Bus(cacophony.context, null);
     sound.routeTo(bus, 0.5);
