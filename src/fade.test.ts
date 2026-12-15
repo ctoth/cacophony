@@ -418,6 +418,24 @@ describe("Playback fadeOut on natural end", () => {
     vi.restoreAllMocks();
   });
 
+  it.each([true, false])("leaves later voices alone when stopping a container (empty %s)", async (empty) => {
+    if (empty) sound.stop();
+    const pending = sound.stopWithFade(250);
+    const [next] = sound.play();
+    vi.advanceTimersByTime(250);
+    await pending;
+    expect(next.isPlaying).toBe(true);
+    expect(sound.playbacks).toEqual([next]);
+  });
+
+  it.each([true, false])("does not stop a replayed activation (container %s)", async (container) => {
+    const pending = (container ? sound : playback).stopWithFade(250);
+    playback.stop();
+    playback.play();
+    await pending;
+    expect(playback.isPlaying).toBe(true);
+  });
+
   it("configureFadeOut stores fade-out config", () => {
     playback.configureFadeOut(500, "linear");
 
