@@ -17,6 +17,10 @@ someone upgrading, not as a commit message. `npm version` stamps the release; se
 
 ## [Unreleased]
 
+### Fixed
+
+- Audio data URLs preserve binary bytes in percent-encoded payloads.
+
 ## [0.43.0] - 2026-12-12
 
 ### Added
