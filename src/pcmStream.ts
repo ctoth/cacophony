@@ -307,6 +307,9 @@ export class PcmStreamSound extends RoutableSource implements BaseSound {
       throw new RangeError("PCM chunk is larger than the configured ring buffer");
     }
     if (this.bufferedFrames + frameCount > this.capacityFrames) {
+      // The producer will wait for drain. A partial prefix below startup
+      // latency must be consumed before the rejected chunk can fit.
+      if (!this.backpressured) this.workletNode.port.postMessage({ type: "flush" });
       this.backpressured = true;
       return false;
     }
