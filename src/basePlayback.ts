@@ -21,6 +21,8 @@ export abstract class BasePlayback extends /* @__PURE__ */ PannerMixin(/* @__PUR
    * machine. Cleanup disconnects every allocation deterministically.
    */
   _sendGains: Map<Bus, GainNode> = new Map();
+  /** @internal Distinguishes starts even when a media element is reused. */
+  _startGeneration = 0;
   protected _state: PlaybackState = "unplayed";
   public origin: PlaybackContainer;
   public eventEmitter: TypedEventEmitter<PlaybackEvents> = new TypedEventEmitter<PlaybackEvents>();
@@ -227,6 +229,7 @@ export abstract class BasePlayback extends /* @__PURE__ */ PannerMixin(/* @__PUR
    * restarts the idle period. Returns the wake in flight, if any.
    */
   protected noteActivity(): Promise<void> | undefined {
+    this._startGeneration++;
     return this.origin?.cacophony?._noteActivity();
   }
 

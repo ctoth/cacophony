@@ -17,6 +17,10 @@ someone upgrading, not as a commit message. `npm version` stamps the release; se
 
 ## [Unreleased]
 
+### Fixed
+
+- Pending fade stops leave newer voices and replayed starts alone.
+
 ## [0.43.0] - 2026-12-12
 
 ### Added

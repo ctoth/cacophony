@@ -912,6 +912,7 @@ export class Playback extends BasePlayback implements BaseSound {
    * @returns {Promise<void>} Resolves when the fade completes and playback is stopped.
    */
   stopWithFade(duration: number, type?: FadeType): Promise<void> {
+    const generation = this._startGeneration;
     // Guard the chained stop: if an external stop()/cleanup() runs between
     // the fade resolving and this .then, the chained stop() would otherwise
     // throw against torn-down state ("Cannot stop a sound that has been
@@ -919,7 +920,7 @@ export class Playback extends BasePlayback implements BaseSound {
     // promise synchronously, so this .then will still fire -- the guard
     // makes it a no-op when the playback is already stopped or cleaned up.
     return this.fadeOut(duration, type).then(() => {
-      if (this._state !== "stopped" && this.source) {
+      if (this._startGeneration === generation && this._state !== "stopped" && this.source) {
         this.stop();
       }
     });
