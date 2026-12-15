@@ -192,17 +192,38 @@ describe("AudioCache storage and lifecycle", () => {
     expect(bytes && new Uint8Array(bytes)).toEqual(new Uint8Array([1, 2, 3, 4]));
   });
 
+  it("reports data URL size before decoder detachment and completes only on the first decode", async () => {
+    const dataUrl = "data:audio/wav;base64,AQIDBA==";
+    const onLoadingComplete = vi.fn();
+    const onCacheHit = vi.fn();
+    vi.mocked(context.decodeAudioData).mockImplementationOnce(async (bytes) => {
+      structuredClone(bytes, { transfer: [bytes] });
+      return new AudioBuffer({ length: 48000, sampleRate: 48000 });
+    });
+    const first = await cache.getAudioBuffer(context, dataUrl, undefined, { onLoadingComplete });
+    expect(await cache.getAudioBuffer(context, dataUrl, undefined, { onCacheHit, onLoadingComplete })).toBe(first);
+    expect(onLoadingComplete).toHaveBeenCalledExactlyOnceWith({
+      url: dataUrl,
+      size: 4,
+      duration: first.duration,
+      timestamp: expect.any(Number),
+    });
+    expect(onCacheHit).toHaveBeenCalledOnce();
+  });
+
   it("reports cancellation during data-URL decoding as abort without retaining the result", async () => {
     const dataUrl = "data:audio/wav;base64,AQIDBA==";
     const decoded = deferred<AudioBuffer>();
     vi.mocked(context.decodeAudioData).mockReturnValueOnce(decoded.promise);
     const controller = new AbortController();
     const onLoadingError = vi.fn();
-    const pending = cache.getAudioBuffer(context, dataUrl, controller.signal, { onLoadingError });
+    const onLoadingComplete = vi.fn();
+    const pending = cache.getAudioBuffer(context, dataUrl, controller.signal, { onLoadingError, onLoadingComplete });
     const rejected = expect(pending).rejects.toMatchObject({ name: "AbortError" });
     controller.abort();
     decoded.resolve(new AudioBuffer({ length: 4, sampleRate: 48000 }));
     await rejected;
+    expect(onLoadingComplete).not.toHaveBeenCalled();
     expect(onLoadingError).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         url: dataUrl,
