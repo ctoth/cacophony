@@ -17,6 +17,10 @@ someone upgrading, not as a commit message. `npm version` stamps the release; se
 
 ## [Unreleased]
 
+### Fixed
+
+- Cleaning up a synth stops its oscillators and releases its voices and listeners.
+
 ## [0.43.0] - 2026-12-12
 
 ### Added

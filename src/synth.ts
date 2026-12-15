@@ -156,6 +156,12 @@ export class Synth extends RoutableSource implements BaseSound {
     this.emit("stop", undefined);
   }
 
+  cleanup(): void {
+    super.stop();
+    this.eventEmitter.removeAllListeners();
+    super.cleanup();
+  }
+
   pause(): void {
     super.pause();
     this.emit("pause", undefined);
