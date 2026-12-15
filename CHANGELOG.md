@@ -19,6 +19,7 @@ someone upgrading, not as a commit message. `npm version` stamps the release; se
 
 ### Fixed
 
+- Offline fade stops now render the fade before stopping the source.
 - Pending fade stops leave newer voices and replayed starts alone.
 - Cleaning up a playback no longer interrupts controls on its siblings.
 - Synth voices retain bulk oscillator updates when playback resumes.
