@@ -113,6 +113,11 @@ export class PcmStreamEngine {
     return accepted;
   }
 
+  /** Release the startup threshold under backpressure without ending input or resuming a pause. */
+  flush(): void {
+    if (this.ring.bufferedFrames > 0) this.started = true;
+  }
+
   play(): void {
     if (!this.endedReported) {
       this.playing = true;

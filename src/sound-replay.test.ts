@@ -124,6 +124,41 @@ describe("Sound readmission after reaping (#212)", () => {
     voice.cleanup();
   });
 
+  it.each([false, true])("wires and subscribes a clone exactly once (playing %s)", async (playing) => {
+    const bus = cacophony.createBus();
+    sound.routeTo(bus, 1);
+    const [original] = playing ? sound.play() : sound.preplay();
+    const ended = vi.fn(),
+      loopEnd = vi.fn(),
+      error = vi.fn();
+    sound.on("ended", ended);
+    sound.on("loopEnd", loopEnd);
+    sound.on("soundError", error);
+    const clone = original.clone({ loopCount: 1 });
+    if (!playing) clone.play();
+    expect(sound.playbacks.filter((v) => v === clone)).toHaveLength(1);
+    expect(clone._sendGains.size).toBe(1);
+    expectPath(clone._sendTap, [clone._sendGains.get(bus)!], bus.input);
+    clone.loopEnded();
+    expect(loopEnd).toHaveBeenCalledOnce();
+    await clone.emitAsync("error", { error: new Error("clone"), errorType: "source", timestamp: 0, recoverable: true });
+    expect(error).toHaveBeenCalledOnce();
+    clone.loopEnded();
+    expect(ended).toHaveBeenCalledOnce();
+    expect(sound.playbacks).not.toContain(clone);
+    clone.cleanup();
+    bus.destroy();
+  });
+
+  it("rolls back clone admission when automatic start fails", () => {
+    const [original] = sound.play();
+    vi.spyOn(Object.getPrototypeOf(original), "play").mockImplementationOnce(() => {
+      throw new Error("start failed");
+    });
+    expect(() => original.clone()).toThrow("start failed");
+    expect(sound.playbacks).toEqual([original]);
+  });
+
   it("restores ended, loop, and error forwarding after natural end", async () => {
     const ended = vi.fn();
     const loopEnd = vi.fn();
