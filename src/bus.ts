@@ -410,10 +410,11 @@ export class Bus {
    * is torn down. Each registered source's {@link BusRoutedSource._onBusDrained}
    * reroutes its primary route and/or the send that targeted this bus.
    *
-   * @throws if this bus has been destroyed, or if `target` is this bus.
+   * @throws if either bus has been destroyed, or if `target` is this bus.
    */
   drainTo(target: Bus): void {
     this._throwIfDestroyed();
+    target._throwIfDestroyed();
     if (target === this) {
       throw new Error("Cannot drain a bus to itself");
     }
