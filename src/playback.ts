@@ -1520,7 +1520,6 @@ export class Playback extends BasePlayback implements BaseSound {
     }
     const loopCount = overrides.loopCount !== undefined ? overrides.loopCount : this.loopCount;
     const clone = new Playback(this.origin, source, gainNode);
-    clone.outputNode.connect(this.origin._resolveRouteTargetNode());
 
     // Copy all relevant properties
     clone.loopCount = loopCount;
@@ -1568,13 +1567,15 @@ export class Playback extends BasePlayback implements BaseSound {
       });
     }
 
-    // If the original is playing, start the clone
-    if (this._state === "playing") {
-      clone.play();
+    // Subscribe and route before play can synchronously notify observers.
+    try {
+      this.origin._readmitPlayback(clone);
+      if (this._state === "playing") clone.play();
+      return clone;
+    } catch (error) {
+      clone.cleanup();
+      throw error;
     }
-
-    this.origin.playbacks.push(clone);
-    return clone;
   }
 }
 

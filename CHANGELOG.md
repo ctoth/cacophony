@@ -19,6 +19,7 @@ someone upgrading, not as a commit message. `npm version` stamps the release; se
 
 ### Fixed
 
+- Cloned playbacks inherit aux sends and forward events to the owning Sound.
 - Cleaning up a playback no longer interrupts controls on its siblings.
 - Synth voices retain bulk oscillator updates when playback resumes.
 - Draining to a destroyed bus now rejects before removing any existing sends.
