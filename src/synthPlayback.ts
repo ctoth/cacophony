@@ -65,12 +65,12 @@ export class SynthPlayback extends OscillatorMixin implements BaseSound {
   }
 
   override _scheduleOfflineFadeStop(duration: number): boolean {
-    const source=this.source;
-    if(!this.isPlaying || !this.context.startRendering || !source) return false;
-    source.onended=()=>{
-      if(this.source===source && this.isPlaying) this.emitStopped();
+    const source = this.source;
+    if (!this.isPlaying || !this.context.startRendering || !source) return false;
+    source.onended = () => {
+      if (this.source === source && this.isPlaying) this.emitStopped();
     };
-    source.stop(this.context.currentTime+duration/1000);
+    source.stop(this.context.currentTime + duration / 1000);
     return true;
   }
 

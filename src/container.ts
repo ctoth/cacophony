@@ -316,9 +316,9 @@ export function PlaybackContainer<TBase extends Constructor>(Base: TBase) {
      */
     stopWithFade(duration: number, type?: FadeType): Promise<void> {
       const starts = new Map(this.playbacks.map((voice) => [voice, voice._startGeneration]));
-      const fade=this.fadeOut(duration,type);
-      for(const [voice,generation] of starts) {
-        if(voice._startGeneration===generation && voice._scheduleOfflineFadeStop(duration)) starts.delete(voice);
+      const fade = this.fadeOut(duration, type);
+      for (const [voice, generation] of starts) {
+        if (voice._startGeneration === generation && voice._scheduleOfflineFadeStop(duration)) starts.delete(voice);
       }
       return fade.then(() => {
         if (!starts.size) return;

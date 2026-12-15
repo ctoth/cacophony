@@ -906,11 +906,11 @@ export class Playback extends BasePlayback implements BaseSound {
   }
 
   override _scheduleOfflineFadeStop(duration: number): boolean {
-    const source=this.source;
-    if(!this.isPlaying || !this.context.startRendering || !source || !("stop" in source)) return false;
-    const at=Math.min(this._scheduledStop?.at ?? Infinity,this.context.currentTime+duration/1000);
+    const source = this.source;
+    if (!this.isPlaying || !this.context.startRendering || !source || !("stop" in source)) return false;
+    const at = Math.min(this._scheduledStop?.at ?? Infinity, this.context.currentTime + duration / 1000);
     source.stop(at);
-    this._scheduledStop={source,at};
+    this._scheduledStop = { source, at };
     return true;
   }
 
@@ -928,8 +928,8 @@ export class Playback extends BasePlayback implements BaseSound {
     // cleaned up"). cancelFade() inside stop()/cleanup() resolves the fade
     // promise synchronously, so this .then will still fire -- the guard
     // makes it a no-op when the playback is already stopped or cleaned up.
-    const fade=this.fadeOut(duration,type);
-    if(this._startGeneration===generation && this._scheduleOfflineFadeStop(duration)) return fade;
+    const fade = this.fadeOut(duration, type);
+    if (this._startGeneration === generation && this._scheduleOfflineFadeStop(duration)) return fade;
     return fade.then(() => {
       if (this._startGeneration === generation && this._state !== "stopped" && this.source) {
         this.stop();
