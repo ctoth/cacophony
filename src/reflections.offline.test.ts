@@ -8,6 +8,15 @@ const SAMPLE_RATE = 48_000;
 const ONES = new Array(8).fill(1);
 const ZEROS = new Array(8).fill(0);
 
+// Own the samples across teardown and subsequent renders. The Node backend
+// documents getChannelData() views as unreliable for this use.
+async function renderLeft(context: Awaited<ReturnType<typeof createOfflineNodeCacophony>>["context"]) {
+  const result = await context.startRendering();
+  const samples = new Float32Array(result.length);
+  result.copyFromChannel(samples, 0);
+  return samples;
+}
+
 async function render(signal: (i: number) => number, setup?: (voice: import("./playback").Playback) => void) {
   const length = SAMPLE_RATE / 4;
   const { cacophony, context } = await createOfflineNodeCacophony({
@@ -17,17 +26,18 @@ async function render(signal: (i: number) => number, setup?: (voice: import("./p
     quiet: true,
   });
   const buffer = context.createBuffer(1, length, SAMPLE_RATE);
-  const input = buffer.getChannelData(0);
+  const input = new Float32Array(length);
   for (let i = 0; i < length; i++) input[i] = signal(i);
+  buffer.copyToChannel(input, 0);
   const sound = await cacophony.createSound(buffer, "buffer", "HRTF");
   const [voice] = sound.preplay();
   voice.threeDOptions = { panningModel: "equalpower" };
   voice.position = [0, 0, -1];
   setup?.(voice);
   voice.play();
-  const result = await context.startRendering();
+  const samples = await renderLeft(context);
   sound.cleanup();
-  return result.getChannelData(0);
+  return samples;
 }
 
 function rms(samples: Float32Array): number {
@@ -87,7 +97,7 @@ describe.skipIf(!nodeBackendAvailable)("early reflections native rendering", () 
         quiet: true,
       });
       const buffer = context.createBuffer(1, length, SAMPLE_RATE);
-      buffer.getChannelData(0)[0] = 1;
+      buffer.copyToChannel(Float32Array.of(1), 0);
       const sound = await cacophony.createSound(buffer, "buffer", "HRTF");
       if (viaSend) {
         // Silence the primary route; only the send reaches the destination.
@@ -102,7 +112,7 @@ describe.skipIf(!nodeBackendAvailable)("early reflections native rendering", () 
       voice.volume = 0.5;
       voice.setReflections([image], 0);
       voice.play();
-      const out = (await context.startRendering()).getChannelData(0);
+      const out = await renderLeft(context);
       sound.cleanup();
       return out;
     }

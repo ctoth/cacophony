@@ -204,6 +204,24 @@ describe("Bus.drainTo: unregister on bus-identity change with unchanged resolved
 });
 
 describe("Bus.drainTo: guards", () => {
+  it.each(["drain", "destroy"])("keeps sends intact when %s targets a destroyed bus", async (operation) => {
+    const sound = await buildSound();
+    const bus = cacophony.createBus();
+    const target = cacophony.createBus();
+    sound.routeTo(bus, 1);
+    const [voice] = sound.play();
+    const send = voice._sendGains.get(bus)!;
+    target.destroy();
+    expect(() => (operation === "drain" ? bus.drainTo(target) : bus.destroy({ drainTo: target }))).toThrow(/destroyed/);
+    expect(bus.destroyed).toBe(false);
+    expect(voice._sendGains.get(bus)).toBe(send);
+    expectPath(voice._sendTap, [send], bus.input);
+    const [next] = sound.play();
+    expectPath(next._sendTap, [next._sendGains.get(bus)!], bus.input);
+    sound.cleanup();
+    bus.destroy();
+  });
+
   it("throws when draining a bus to itself", () => {
     const bus = cacophony.createBus("drain-self");
     expect(() => bus.drainTo(bus)).toThrow(/itself/);

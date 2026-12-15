@@ -156,6 +156,12 @@ export class Synth extends RoutableSource implements BaseSound {
     this.emit("stop", undefined);
   }
 
+  cleanup(): void {
+    super.stop();
+    this.eventEmitter.removeAllListeners();
+    super.cleanup();
+  }
+
   pause(): void {
     super.pause();
     this.emit("pause", undefined);
@@ -183,9 +189,9 @@ export class Synth extends RoutableSource implements BaseSound {
     this._oscillatorOptions = options;
     this.playbacks.forEach((p) => {
       if (p.source) {
-        if (this.oscillatorOptions.detune !== undefined) p.source.detune.value = this.oscillatorOptions.detune;
-        if (this.oscillatorOptions.frequency !== undefined) p.source.frequency.value = this.oscillatorOptions.frequency;
-        if (this.oscillatorOptions.type) p.source.type = this.oscillatorOptions.type;
+        if (options.detune !== undefined) p.detune = options.detune;
+        if (options.frequency !== undefined) p.frequency = options.frequency;
+        if (options.type !== undefined) p.type = options.type;
       }
     });
   }
