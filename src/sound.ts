@@ -540,6 +540,11 @@ export class Sound extends RoutableSource implements BaseSound {
     return new Sound(this.url, stretched, this.context, this.globalGainNode, "buffer", this.panType, this._cacophony);
   }
 
+  /** @internal Validate a broadcast before changing this sound or any of its peers. */
+  _validateLoopCount(loopCount: LoopCount): void {
+    for (const playback of this.playbacks) playback._validateLoopCount(loopCount);
+  }
+
   /**
    * Sets or retrieves the loop behavior for the sound.
    * If loopCount is provided, the sound will loop the specified number of times.
@@ -553,7 +558,7 @@ export class Sound extends RoutableSource implements BaseSound {
     if (loopCount === undefined) {
       return this.loopCount;
     }
-    for (const playback of this.playbacks) playback._validateLoopCount(loopCount);
+    this._validateLoopCount(loopCount);
     this.loopCount = loopCount;
     this.playbacks.forEach((p) => p.loop(loopCount));
     return this.loopCount;
