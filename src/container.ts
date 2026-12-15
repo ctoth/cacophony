@@ -315,7 +315,21 @@ export function PlaybackContainer<TBase extends Constructor>(Base: TBase) {
      * @returns {Promise<void>} Resolves when the fade completes and all playbacks are stopped.
      */
     stopWithFade(duration: number, type?: FadeType): Promise<void> {
-      return this.fadeOut(duration, type).then(() => this.stop());
+      const starts = new Map(this.playbacks.map((voice) => [voice, voice._startGeneration]));
+      return this.fadeOut(duration, type).then(() => {
+        if (this.playbacks.every((voice) => starts.get(voice) === voice._startGeneration)) {
+          this.stop();
+          return;
+        }
+        for (const [voice, generation] of starts) {
+          if (voice._startGeneration !== generation || !this.playbacks.includes(voice)) continue;
+          voice.stop();
+          if (voice._startGeneration !== generation) continue;
+          voice.cleanup();
+          const index = this.playbacks.indexOf(voice);
+          if (index !== -1) this.playbacks.splice(index, 1);
+        }
+      });
     }
   }
   return PlaybackContainer;
