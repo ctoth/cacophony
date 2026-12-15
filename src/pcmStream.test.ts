@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
 import { PcmStreamPlayback, PcmStreamSound } from "./pcmStream";
+import { PcmStreamEngine } from "./processors/pcm-stream-core";
 import { audioContextMock, cacophony, expectNotReachable, expectPath, expectReachable } from "./setupTests";
 import { WORKLETS } from "./worklets";
 
@@ -128,6 +128,39 @@ describe("PcmStreamSound", () => {
     const [playback] = sound.preplay();
 
     expectPath(playback.source!, [effect, playback.panner!, playback.outputNode], cacophony.master.input);
+  });
+
+  it("releases a partial startup buffer so a rejected write can retry on drain", async () => {
+    const rate = audioContextMock.sampleRate;
+    const capacityFrames = Math.ceil(rate * 0.05);
+    const frames = Math.round(rate * 0.03);
+    const engine = new PcmStreamEngine({ capacityFrames, latencyFrames: capacityFrames, channelCount: 1 });
+    const sound = await cacophony.createPcmStreamSound({ bufferDuration: 0.05, latency: 0.05 });
+    const [voice] = sound.preplay();
+    const receive = messageListener(voice.source);
+    vi.spyOn(voice.source!.port, "postMessage").mockImplementation((message) => {
+      if (message.type === "play") engine.play();
+      if (message.type === "write") expect(engine.writeInterleaved(message.samples)).toBe(true);
+      if (message.type === "flush") engine.flush();
+    });
+    const first = new Float32Array(frames).fill(0.5);
+    const second = new Float32Array(frames).fill(-0.5);
+    const retry = vi.fn(() => sound.write(second));
+    sound.on("drain", retry);
+    sound.play();
+    expect(sound.write(first)).toBe(true);
+    const output = new Float32Array(frames);
+    expect(engine.process([output]).consumedFrames).toBe(0);
+    expect(sound.write(second)).toBe(false);
+    const result = engine.process([output]);
+    expect(result.consumedFrames).toBe(frames);
+    expect(output).toEqual(first);
+    receive({ data: { type: "consumed", frames } } as MessageEvent);
+    expect(retry).toHaveBeenCalledOnce();
+    expect(engine.process([output]).consumedFrames).toBe(frames);
+    expect(output).toEqual(second);
+    expect(engine.bufferedFrames).toBe(0);
+    sound.cleanup();
   });
 
   it("accepts interleaved PCM, exposes buffered duration, and signals drain after backpressure", async () => {

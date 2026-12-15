@@ -213,10 +213,19 @@ export abstract class RoutableSource extends PlaybackContainer(FilterManager) im
         newTarget._registerRoutedSource(this);
       }
     }
-    if (oldTargetNode === newTargetNode) {
+    if (oldTargetNode === newTargetNode && !oldTarget?.destroyed) {
       return;
     }
     for (const playback of this.playbacks as BasePlayback[]) {
+      // Older voices still feed the destroyed input. Newer voices use the
+      // master fallback. Disconnect only these primary edges, preserving taps.
+      if (oldTarget?.destroyed) {
+        try {
+          playback.outputNode.disconnect(oldTarget.input);
+        } catch {
+          // This voice was created after destruction.
+        }
+      }
       try {
         playback.outputNode.disconnect(oldTargetNode);
       } catch {

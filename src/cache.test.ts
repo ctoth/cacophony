@@ -192,17 +192,38 @@ describe("AudioCache storage and lifecycle", () => {
     expect(bytes && new Uint8Array(bytes)).toEqual(new Uint8Array([1, 2, 3, 4]));
   });
 
+  it("reports data URL size before decoder detachment and completes only on the first decode", async () => {
+    const dataUrl = "data:audio/wav;base64,AQIDBA==";
+    const onLoadingComplete = vi.fn();
+    const onCacheHit = vi.fn();
+    vi.mocked(context.decodeAudioData).mockImplementationOnce(async (bytes) => {
+      structuredClone(bytes, { transfer: [bytes] });
+      return new AudioBuffer({ length: 48000, sampleRate: 48000 });
+    });
+    const first = await cache.getAudioBuffer(context, dataUrl, undefined, { onLoadingComplete });
+    expect(await cache.getAudioBuffer(context, dataUrl, undefined, { onCacheHit, onLoadingComplete })).toBe(first);
+    expect(onLoadingComplete).toHaveBeenCalledExactlyOnceWith({
+      url: dataUrl,
+      size: 4,
+      duration: first.duration,
+      timestamp: expect.any(Number),
+    });
+    expect(onCacheHit).toHaveBeenCalledOnce();
+  });
+
   it("reports cancellation during data-URL decoding as abort without retaining the result", async () => {
     const dataUrl = "data:audio/wav;base64,AQIDBA==";
     const decoded = deferred<AudioBuffer>();
     vi.mocked(context.decodeAudioData).mockReturnValueOnce(decoded.promise);
     const controller = new AbortController();
     const onLoadingError = vi.fn();
-    const pending = cache.getAudioBuffer(context, dataUrl, controller.signal, { onLoadingError });
+    const onLoadingComplete = vi.fn();
+    const pending = cache.getAudioBuffer(context, dataUrl, controller.signal, { onLoadingError, onLoadingComplete });
     const rejected = expect(pending).rejects.toMatchObject({ name: "AbortError" });
     controller.abort();
     decoded.resolve(new AudioBuffer({ length: 4, sampleRate: 48000 }));
     await rejected;
+    expect(onLoadingComplete).not.toHaveBeenCalled();
     expect(onLoadingError).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         url: dataUrl,
@@ -212,6 +233,14 @@ describe("AudioCache storage and lifecycle", () => {
     );
     await cache.getAudioBuffer(context, dataUrl);
     expect(context.decodeAudioData).toHaveBeenCalledTimes(2);
+  });
+
+  it("preserves percent-encoded binary audio including high bytes and UTF-8 sequences", async () => {
+    const bytes = new Uint8Array([0, 0xff, 0x80, 0xc3, 0xa9, 0x2b]);
+    const payload = Array.from(bytes, (b) => "%" + b.toString(16).padStart(2, "0")).join("");
+    await cache.getAudioBuffer(context, "data:audio/ogg," + payload);
+    expect(new Uint8Array(vi.mocked(context.decodeAudioData).mock.calls[0][0])).toEqual(bytes);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("reports malformed data URLs", async () => {
