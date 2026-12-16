@@ -20,6 +20,30 @@ async function prepare(panType: "HRTF" | "stereo" = "HRTF") {
 }
 
 describe("per-playback early reflections", () => {
+  it("uses only a level for flat images and preserves its glide when the bands diverge", async () => {
+    const { sound, voice, delayFactory, pannerFactory, gainFactory, filterFactory } = await prepare();
+    let now = 1;
+    vi.spyOn(audioContextMock, "currentTime", "get").mockImplementation(() => now);
+    const wall = { ...image(1), bandGains: new Array(8).fill(Math.sqrt(0.7)) };
+    voice.setReflections([wall], 0);
+    const delay = delayFactory.mock.results[0]!.value;
+    const level = gainFactory.mock.results[1]!.value;
+    const panner = pannerFactory.mock.results[0]!.value;
+    expectPath(delay, [level], panner);
+    const set = vi.spyOn(level.gain, "setValueAtTime");
+    voice.setReflections([{ ...wall, gain: 0 }], 100);
+    expect(filterFactory).not.toHaveBeenCalled();
+    now += 0.05;
+    voice.setReflections([image(1)], 100);
+    expect(set.mock.lastCall![0]).toBeCloseTo(0.25 * Math.sqrt(0.7), 10);
+    expect(filterFactory).toHaveBeenCalledTimes(8);
+    expectPath(delay, [level, ...filterFactory.mock.results.map((r) => r.value)], panner);
+    voice.setReflections([wall], 50);
+    expect(filterFactory).toHaveBeenCalledTimes(8);
+    sound.cleanup();
+    expectNotReachable(delay, panner);
+  });
+
   it("taps after user effects and before the band stage, then joins the voice output through delay, bands and a panner", async () => {
     const { sound, voice, delayFactory, pannerFactory, gainFactory, filterFactory } = await prepare();
     expect(voice.reflections).toEqual([]);
@@ -160,6 +184,28 @@ describe("per-playback early reflections", () => {
     expectReachable(voice.source!, voice.panner!);
     expectReachable(voice.panner!, voice.outputNode);
     sound.cleanup();
+  });
+
+  it("moves the HRTF send and direct panner together when a flat voice gains filters", async () => {
+    const { sound, voice, delayFactory, gainFactory, filterFactory } = await prepare();
+    const bus = cacophony.createBus("band-transition");
+    sound.routeTo(bus, 0.5);
+    const sendDelay = delayFactory.mock.results[0]!.value;
+    filterFactory.mockClear();
+    voice.setBandGains(new Array(8).fill(0.5), 0);
+    const level = gainFactory.mock.results.at(-1)!.value;
+    expectPath(level, [], sendDelay);
+    expectPath(level, [], voice.panner!);
+    voice.setBandGains(BANDS, 50);
+    const filters = filterFactory.mock.results.map((r) => r.value);
+    expect(filters).toHaveLength(8);
+    expectPath(level, filters, sendDelay);
+    expectPath(level, filters, voice.panner!);
+    filters[0].disconnect();
+    expectNotReachable(level, sendDelay);
+    expectNotReachable(level, voice.panner!);
+    sound.cleanup();
+    bus.destroy();
   });
 
   it("feeds aux sends the direct path only, through panner replacement and image rebuilds", async () => {

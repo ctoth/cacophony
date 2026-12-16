@@ -45,6 +45,20 @@ function rms(samples: Float32Array): number {
 }
 
 describe.skipIf(!nodeBackendAvailable)("early reflections native rendering", () => {
+  it("keeps the delayed impulse and level when all eight wall bands are equal", async () => {
+    const wall = Math.sqrt(0.7);
+    const image: ReflectionImage = { position: [0, 0, -1], delay: 0.01, gain: 0.25, bandGains: ONES.map(() => wall) };
+    const out = await render(
+      (i) => (i === 0 ? 1 : 0),
+      (voice) => {
+        voice.setBandGains(new Array(8).fill(0.5), 0);
+        voice.setReflections([image], 0);
+      },
+    );
+    expect(Math.abs(out[0])).toBeGreaterThan(0.1);
+    expect(out[SAMPLE_RATE / 100] / out[0]).toBeCloseTo((0.25 * wall) / 0.5, 5);
+  });
+
   it("delays an image by its delay and scales it by its gain only, with no distance attenuation", async () => {
     const image: ReflectionImage = { position: [0, 0, -10], delay: 0.01, gain: 0.5, bandGains: ONES };
     const out = await render(

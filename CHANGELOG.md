@@ -17,6 +17,10 @@ someone upgrading, not as a commit message. `npm version` stamps the release; se
 
 ## [Unreleased]
 
+### Changed
+
+- Flat band gains on voices and early reflections use one gain node. The eight EQ filters are added only when the sound first needs frequency shaping.
+
 ## [0.44.0] - 2026-12-15
 
 ### Fixed

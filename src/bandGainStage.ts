@@ -72,8 +72,9 @@ export class TrackedRamps {
 export class BandGainStage {
   /** Head of the stage; connect the signal here. */
   readonly input: GainNode;
-  private readonly filters: BiquadFilterNode[];
-  private readonly ramps: TrackedRamps;
+  private filters: BiquadFilterNode[] = [];
+  private readonly level: TrackedRamps;
+  private sections?: TrackedRamps;
   private sectionGainsDb = new Float64Array(OCTAVE_BAND_COUNT);
   private output?: AudioNode;
 
@@ -82,6 +83,14 @@ export class BandGainStage {
     output?: AudioNode,
   ) {
     this.input = context.createGain();
+    this.level = new TrackedRamps(context, [this.input.gain], [1]);
+    if (output) this.setOutput(output);
+  }
+
+  // Flat responses need only the level. Keep that ramp alive when the first
+  // shaped response arrives, and retain the sections for subsequent glides.
+  private addSections(): void {
+    const { context } = this;
     this.filters = BAND_SECTIONS.map((section) => {
       const filter = context.createBiquadFilter();
       filter.type = section.type;
@@ -89,22 +98,23 @@ export class BandGainStage {
       filter.Q.value = section.Q;
       return filter;
     });
+    if (this.output) this.input.disconnect(this.output);
     let previous: AudioNode = this.input;
     for (const filter of this.filters) {
       previous.connect(filter);
       previous = filter;
     }
-    this.ramps = new TrackedRamps(
+    if (this.output) previous.connect(this.output);
+    this.sections = new TrackedRamps(
       context,
-      [this.input.gain, ...this.filters.map((f) => f.gain)],
-      [1, ...this.sectionGainsDb],
+      this.filters.map((f) => f.gain),
+      this.sectionGainsDb,
     );
-    if (output) this.setOutput(output);
   }
 
-  /** Tail of the stage (the last section). */
+  /** The level until the first non-flat design, then the last section. */
   get tail(): AudioNode {
-    return this.filters[this.filters.length - 1];
+    return this.filters.at(-1) ?? this.input;
   }
 
   setOutput(output: AudioNode): void {
@@ -121,13 +131,16 @@ export class BandGainStage {
   setGains(gains: readonly number[], durationMs: number, scale = 1): void {
     const targetDb = gains.map((g) => linearToDb(g * scale));
     const design = designBandGains(targetDb, this.context.sampleRate, BAND_FLOOR_DB, this.sectionGainsDb);
+    if (!this.sections && design.sectionGainsDb.some((gain) => gain !== 0)) this.addSections();
     this.sectionGainsDb = design.sectionGainsDb;
     const level = design.levelDb === Number.NEGATIVE_INFINITY ? 0 : 10 ** (design.levelDb / 20);
-    this.ramps.rampTo([level, ...design.sectionGainsDb], durationMs);
+    this.level.rampTo([level], durationMs);
+    this.sections?.rampTo(design.sectionGainsDb, durationMs);
   }
 
   destroy(): void {
-    this.ramps.cancel();
+    this.level.cancel();
+    this.sections?.cancel();
     this.input.disconnect();
     for (const filter of this.filters) filter.disconnect();
   }

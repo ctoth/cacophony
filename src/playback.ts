@@ -296,15 +296,17 @@ export class Playback extends BasePlayback implements BaseSound {
     this.assertNotCleanedUp();
     const validated = validateBandGains(gains, "setBandGains");
     validateDuration(durationMs, "Band-gain");
+    const previousTail = this._bandStage?.tail;
     if (!this._bandStage) {
       if (validated.every((gain) => gain === 1)) {
         this._bandGains = validated;
         return;
       }
       this._bandStage = new BandGainStage(this.context);
-      this.setEffectChainEndpoints(this.source!, this.panner!);
     }
     this._bandStage.setGains(validated, durationMs);
+    // Both the direct path and the pre-panner HRTF send follow the new tail.
+    if (previousTail !== this._bandStage.tail) this.setEffectChainEndpoints(this.source!, this.panner!);
     this._bandGains = validated;
   }
 

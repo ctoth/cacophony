@@ -66,6 +66,7 @@ describe("per-playback band gains", () => {
 
   it("sets the designed section gains and broadband level immediately for a zero duration", async () => {
     const { sound, voice, filterFactory, gainFactory } = await prepare();
+    voice.setBandGains(AIR, 0);
     voice.setBandGains(DOOR, 0);
     const { level, filters } = stageNodes(filterFactory, gainFactory);
     const setLevel = vi.spyOn(level.gain, "setValueAtTime");
@@ -101,11 +102,10 @@ describe("per-playback band gains", () => {
     let now = 2;
     vi.spyOn(audioContextMock, "currentTime", "get").mockImplementation(() => now);
     voice.setBandGains(DOOR, 100);
-    const { level, filters } = stageNodes(filterFactory, gainFactory);
+    const { level } = stageNodes(filterFactory, gainFactory);
     const levelSet = vi.spyOn(level.gain, "setValueAtTime");
     const levelRamp = vi.spyOn(level.gain, "linearRampToValueAtTime");
     const levelCancel = vi.spyOn(level.gain, "cancelScheduledValues");
-    const sectionRamps = filters.map((f) => vi.spyOn(f.gain, "linearRampToValueAtTime"));
     now = 2.025;
     voice.setBandGains(ONES, 50);
     const door = 10 ** (-25 / 20);
@@ -113,9 +113,7 @@ describe("per-playback band gains", () => {
     expect(levelSet.mock.calls[0]![0]).toBeCloseTo(1 + (door - 1) * 0.25, 12);
     expect(levelSet.mock.calls[0]![1]).toBe(now);
     expect(levelRamp).toHaveBeenCalledWith(1, now + 0.05);
-    // A flat door design has flat sections; returning to all ones keeps them flat.
-    for (const ramp of sectionRamps) expect(ramp).toHaveBeenCalledWith(0, now + 0.05);
-    expect(filterFactory).toHaveBeenCalledTimes(8);
+    expect(filterFactory).not.toHaveBeenCalled();
     sound.cleanup();
   });
 
