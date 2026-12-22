@@ -81,6 +81,11 @@ export class Playback extends BasePlayback implements BaseSound {
   _fadeOutConfig?: { duration: number; type: FadeType };
   // Keep the terminal envelope independent of volume changes and fade-ins.
   private _endGain?: GainNode;
+  /** Repeat window of a media element, in seconds; enforced by a timer that follows its cursor. */
+  private _mediaRegion?: Readonly<{ start: number; end: number }>;
+  private _mediaEndTimer?: ReturnType<typeof setTimeout>;
+  /** Render-clock time at which the scheduled media end fade reaches silence. */
+  private _mediaFadeEnd?: number;
   _loopEndCallback?: () => void;
   /**
    * Desired pitch-shift factor (1 = no shift, 2 = +1 octave, 0.5 = -1 octave).
@@ -455,6 +460,32 @@ export class Playback extends BasePlayback implements BaseSound {
   }
 
   /**
+   * Set the end and the loop start of a media-element voice, in seconds. Each pass
+   * ends at `endSeconds`: a finite `loop()` count then repeats from `startSeconds` or
+   * ends the voice as its natural end would ("ended", then stopped), and "infinite"
+   * repeats forever. The first pass starts wherever the voice is started or sought to.
+   * The end follows the element's cursor, so a stream that starts late or stalls still
+   * plays through to it; it is a timer, not sample accurate, and a repeat is an
+   * audible seek. Use `setLoopRegion` for decoded buffers.
+   */
+  setMediaRegion(startSeconds: number, endSeconds: number): void {
+    this.assertNotCleanedUp();
+    if (!("mediaElement" in this.source!))
+      throw new DOMException("Media regions require a media element", "NotSupportedError");
+    if (
+      !Number.isFinite(startSeconds) ||
+      !Number.isFinite(endSeconds) ||
+      startSeconds < 0 ||
+      endSeconds <= startSeconds
+    )
+      throw new RangeError("Media region must be finite and end after its start");
+    this._mediaRegion = { start: startSeconds, end: endSeconds };
+    // A native loop would wrap at the end of the file, to its beginning.
+    this.source.mediaElement.loop = false;
+    if (this.isPlaying) this.followMediaEnd();
+  }
+
+  /**
    * End this started buffer activation at an absolute AudioContext time.
    * A deadline before a future onset prevents all onset audio. Past deadlines stop now.
    * Rate changes do not move this render-clock deadline. A later call replaces it;
@@ -625,29 +656,15 @@ export class Playback extends BasePlayback implements BaseSound {
     this.currentLoop++;
 
     if (this.loopCount !== "infinite" && this.currentLoop > this.loopCount) {
-      // Final iteration -- emit ended, then either fade out or stop immediately
+      // Final iteration. A configured fade-out has already run, into this end.
       this.emit("ended", undefined);
       if (this.source !== source || this._state !== "playing") return;
-      if (this._fadeOutConfig && "mediaElement" in source) {
-        // Guard the chained stop: an external stop()/cleanup() between the
-        // fade resolving and this .then would otherwise run stop()/source
-        // access against torn-down state. cancelFade() in stop()/cleanup()
-        // resolves the fade promise synchronously, which is what makes this
-        // .then fire at all after a teardown.
-        void this.fadeOut(this._fadeOutConfig.duration, this._fadeOutConfig.type).then(() => {
-          if (this._state !== "stopped" && this.source === source) {
-            this.stop();
-            if (this.source === source && this.state === "stopped") this.removeFromOrigin();
-          }
-        });
-      } else {
-        this.stop();
-        if (this.source === source && this.state === "stopped") this.removeFromOrigin();
-      }
+      this.stop();
+      if (this.source === source && this.state === "stopped") this.removeFromOrigin();
     } else {
       this._loopEndCallback?.();
       if (this.source !== source || this._state !== "playing") return;
-      this.seek(0); // Resets offset and handles play/pause state internally.
+      this.seek(this._mediaRegion?.start ?? 0); // Resets offset and handles play/pause state internally.
       // seek() calls pause() then play() when wasPlaying is true,
       // so play() handles both media-element and buffer sources correctly.
       if (this._state !== "playing" && this.source && !("mediaElement" in this.source)) {
@@ -708,6 +725,7 @@ export class Playback extends BasePlayback implements BaseSound {
       let mediaPlayPromise: Promise<void> | undefined;
 
       if ("mediaElement" in this.source && this.source.mediaElement) {
+        if (this._fadeOutConfig?.duration) this.ensureEndGain();
         if (this.source.mediaElement.currentTime !== this._offset) {
           this.source.mediaElement.currentTime = this._offset;
         }
@@ -820,6 +838,7 @@ export class Playback extends BasePlayback implements BaseSound {
       this.origin._readmitPlayback(this);
     }
     super.emitPlayStarted(isResume);
+    this.followMediaEnd();
   }
 
   pause(): void {
@@ -832,6 +851,7 @@ export class Playback extends BasePlayback implements BaseSound {
     // finally runs. That bookkeeping must not block preparing this paused voice.
     this._mediaPlayPromise = undefined;
     this._scheduledStop = undefined;
+    this.clearMediaEnd();
 
     if ("mediaElement" in this.source && this.source.mediaElement) {
       this._mediaPreparationGate?.gain.setValueAtTime(0, this.context.currentTime);
@@ -861,6 +881,7 @@ export class Playback extends BasePlayback implements BaseSound {
     const pendingMediaPlay = this._mediaPlayPromise !== undefined;
     this._cancelMediaStart?.();
     this._mediaPlayPromise = undefined;
+    this.clearMediaEnd();
     if (!pendingMediaPlay && (this._state === "stopped" || this._state === "unplayed")) {
       return;
     }
@@ -902,7 +923,9 @@ export class Playback extends BasePlayback implements BaseSound {
   }
 
   /**
-   * Configures a fade-out to be applied when the playback ends naturally (last loop iteration).
+   * Configures a fade-out into the end of the last loop iteration, finishing at the final sample.
+   * On a media element the fade follows the element's cursor to its duration, or to the end set
+   * by `setMediaRegion`; a live stream of unknown length has no end to fade into.
    * @param {number} duration - The fade-out duration in milliseconds.
    * @param {FadeType} type - The fade curve type. Defaults to "linear".
    */
@@ -927,16 +950,18 @@ export class Playback extends BasePlayback implements BaseSound {
   }
 
   private scheduleEndFade(): void {
+    if (this.source && "mediaElement" in this.source) {
+      this.followMediaEnd();
+      return;
+    }
     const config = this._fadeOutConfig;
     if (!config || !this.buffer || !this.source || !this.gainNode || !this.panner) return;
     const final = this.loopCount !== "infinite" && this.currentLoop >= this.loopCount;
     if (!this._endGain) {
       if (!final || !config.duration) return;
-      this._endGain = this.context.createGain();
-      this._endGain.connect(this.gainNode);
-      this.setEffectChainEndpoints(this.source, this.panner);
+      this.ensureEndGain();
     }
-    const gain = this._endGain.gain;
+    const gain = this._endGain!.gain;
     const now = this.context.currentTime;
     gain.cancelScheduledValues(now);
     gain.setValueAtTime(1, now);
@@ -946,6 +971,89 @@ export class Playback extends BasePlayback implements BaseSound {
     gain.setValueAtTime(1, Math.max(now, this._startTime, end - config.duration / 1000));
     if (config.type === "exponential") gain.exponentialRampToValueAtTime(0.0001, end);
     else gain.linearRampToValueAtTime(0, end);
+  }
+
+  private ensureEndGain(): void {
+    if (this._endGain) return;
+    this._endGain = this.context.createGain();
+    this._endGain.connect(this.gainNode!);
+    this.setEffectChainEndpoints(this.source!, this.panner!);
+  }
+
+  /**
+   * Fade a media element into its end and enforce its region. An element's cursor can
+   * start late, stall and drift from the render clock, so this looks again at intervals
+   * and corrects the scheduled fade only when the two disagree.
+   */
+  private followMediaEnd(): void {
+    clearTimeout(this._mediaEndTimer);
+    this._mediaEndTimer = undefined;
+    if (!this.isPlaying || !this.source || !("mediaElement" in this.source)) return;
+    const region = this._mediaRegion;
+    const config = this._fadeOutConfig;
+    const fade =
+      config?.duration && this.loopCount !== "infinite" && this.currentLoop >= this.loopCount ? config : undefined;
+    if (!fade) this.resetMediaFade();
+    if (!region && !fade) return;
+    const { currentTime, duration } = this.source.mediaElement;
+    // An unknown duration is NaN before metadata and infinite for a live stream.
+    const end = Math.min(region?.end ?? Infinity, Number.isNaN(duration) ? Infinity : duration);
+    if (end === Infinity) {
+      this.resetMediaFade();
+      if (Number.isNaN(duration)) this.checkMediaEndIn(MEDIA_END_CHECK_SECONDS);
+      return;
+    }
+    const left = Math.max(0, end - currentTime) / this._playbackRate;
+    if (region && region.end <= end && left <= MEDIA_END_TOLERANCE_SECONDS) {
+      this.loopEnded();
+      return;
+    }
+    const fadeSeconds = fade ? fade.duration / 1000 : 0;
+    const untilFade = left - fadeSeconds;
+    if (!fade || untilFade > MEDIA_FADE_LOOKAHEAD_SECONDS) {
+      this.resetMediaFade();
+      const wait = fade ? untilFade - MEDIA_FADE_LOOKAHEAD_SECONDS : left;
+      this.checkMediaEndIn(Math.max(MEDIA_END_TOLERANCE_SECONDS, wait));
+      return;
+    }
+    this.scheduleMediaFade(fade.type, fadeSeconds, left);
+    this.checkMediaEndIn(Math.max(MEDIA_END_TOLERANCE_SECONDS, Math.min(left, MEDIA_END_CHECK_SECONDS)));
+  }
+
+  private checkMediaEndIn(seconds: number): void {
+    // Longer delays overflow setTimeout; an early look only schedules the next one.
+    this._mediaEndTimer = setTimeout(() => this.followMediaEnd(), Math.min(seconds * 1000, 2_147_483_647));
+  }
+
+  private scheduleMediaFade(type: FadeType, fadeSeconds: number, left: number): void {
+    const now = this.context.currentTime;
+    const end = now + left;
+    if (this._mediaFadeEnd !== undefined && Math.abs(end - this._mediaFadeEnd) <= MEDIA_FADE_DRIFT_SECONDS) return;
+    this.ensureEndGain();
+    this._mediaFadeEnd = end;
+    const gain = this._endGain!.gain;
+    const remaining = Math.min(1, left / fadeSeconds);
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(type === "exponential" ? 0.0001 ** (1 - remaining) : remaining, now);
+    if (left > fadeSeconds) gain.setValueAtTime(1, end - fadeSeconds);
+    if (type === "exponential") gain.exponentialRampToValueAtTime(0.0001, end);
+    else gain.linearRampToValueAtTime(0, end);
+    noteAutomation(this.context, end);
+  }
+
+  /** Back to full level: the end moved away, or another pass or activation follows. */
+  private resetMediaFade(): void {
+    if (this._mediaFadeEnd === undefined) return;
+    this._mediaFadeEnd = undefined;
+    const now = this.context.currentTime;
+    this._endGain?.gain.cancelScheduledValues(now);
+    this._endGain?.gain.setValueAtTime(1, now);
+  }
+
+  /** Stop following the cursor. A later start schedules the fade afresh from where it resumes. */
+  private clearMediaEnd(): void {
+    clearTimeout(this._mediaEndTimer);
+    this._mediaEndTimer = undefined;
   }
 
   override _scheduleOfflineFadeStop(duration: number): boolean {
@@ -1221,6 +1329,7 @@ export class Playback extends BasePlayback implements BaseSound {
 
   cleanup(): void {
     this._scheduledStop = undefined;
+    this.clearMediaEnd();
     this._cancelMediaStart?.();
     this._cancelPrepareSeek?.();
     this._mediaPreparationGate?.gain.setValueAtTime(0, this.context.currentTime);
@@ -1346,7 +1455,8 @@ export class Playback extends BasePlayback implements BaseSound {
     }
     if ("mediaElement" in this.source && this.source.mediaElement) {
       const mediaElement = this.source.mediaElement;
-      mediaElement.loop = this.loopCount === "infinite";
+      mediaElement.loop = this.loopCount === "infinite" && !this._mediaRegion;
+      if (this.isPlaying) this.followMediaEnd();
     } else if ("loop" in this.source) {
       this.configureBufferLoopSource();
       if (this.isPlaying) this.scheduleEndFade();
@@ -1585,6 +1695,7 @@ export class Playback extends BasePlayback implements BaseSound {
     // Copy all relevant properties
     clone.loopCount = loopCount;
     clone._clipRegion = this._clipRegion && { ...this._clipRegion };
+    clone._mediaRegion = this._mediaRegion && { ...this._mediaRegion };
     clone.currentLoop = this.currentLoop;
     clone.setPanType(panType, this.context);
     clone.spatialSmoothingTau = overrides.spatialSmoothingTau ?? this.spatialSmoothingTau;
@@ -1639,6 +1750,15 @@ export class Playback extends BasePlayback implements BaseSound {
     }
   }
 }
+
+/** How often to compare a media element's cursor with its scheduled end fade. */
+const MEDIA_END_CHECK_SECONDS = 0.25;
+/** A media element this close to its region's end has reached it. */
+const MEDIA_END_TOLERANCE_SECONDS = 0.01;
+/** Schedule a media end fade this far ahead, so a late timer cannot delay it. */
+const MEDIA_FADE_LOOKAHEAD_SECONDS = 1;
+/** Leave a scheduled media fade alone within this error: cursors are reported coarsely. */
+const MEDIA_FADE_DRIFT_SECONDS = 0.1;
 
 const UNITY_BAND_GAINS: readonly number[] = Object.freeze(new Array<number>(OCTAVE_BAND_COUNT).fill(1));
 

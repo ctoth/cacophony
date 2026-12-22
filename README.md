@@ -581,6 +581,21 @@ seek, source recreation, stop and cleanup revoke it; arm it again after resume.
 Legacy numeric repeats and ended-time fade-outs cannot share a scheduled end.
 It cuts the source; downstream effects retain their ordinary tails.
 
+Media elements take an approximate window instead, which follows the element's
+cursor, so a stream that loads late or stalls still plays through to its end:
+
+```typescript
+const song = await cacophony.createSound('song.mp3', 'html');
+const [voice] = song.preplay();
+voice.setMediaRegion(30, 60);       // end each pass at 60 s; repeats start at 30 s
+voice.seek(30);
+voice.play({ fadeIn: 500, fadeOut: 4000 }); // fades over the last 4 s before 60 s
+```
+
+`fadeOut` always runs into the end of the last pass: the final sample of a
+decoded buffer, or the file's end or region end of a media element. Media region
+ends and repeats are timed, not sample accurate, and numeric loop counts work.
+
 HTML media does not support these exact bounds or scheduled ends and throws
 `NotSupportedError`. `supportsClipLoop` checks the actual Sound/Playback buffer
 representation; it does not fetch or decode a URL. A configured clip clone
