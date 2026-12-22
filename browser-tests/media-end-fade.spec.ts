@@ -48,7 +48,8 @@ test("streamed media fades into its region end", async ({ page }) => {
       const analyser = context.createAnalyser();
       analyser.fftSize = 1024;
       voice.connect(analyser);
-      voice.setMediaRegion(0, 3);
+      // WebKit can report the start a second late, so leave time at full level.
+      voice.setMediaRegion(0, 5);
       const samples: { cursor: number; level: number }[] = [];
       const data = new Float32Array(analyser.fftSize);
       let ended = false;
@@ -76,9 +77,9 @@ test("streamed media fades into its region end", async ({ page }) => {
         state: voice.state,
         last: samples.at(-1),
         cursors: samples.map((s) => `${s.cursor.toFixed(2)}:${s.level.toFixed(3)}`).join(" "),
-        full: mean(1.4, 1.9),
-        half: mean(2.4, 2.6),
-        tail: mean(2.88, 2.96),
+        full: mean(3.2, 3.9),
+        half: mean(4.4, 4.6),
+        tail: mean(4.86, 4.99),
       };
     } finally {
       sound.cleanup();
@@ -88,7 +89,7 @@ test("streamed media fades into its region end", async ({ page }) => {
   }, url);
   expect(result.ended).toBe(true);
   expect(result.state).toBe("stopped");
-  expect(result.last!.cursor).toBeLessThan(3.2);
+  expect(result.last!.cursor).toBeLessThan(5.2);
   expect(result.full, result.cursors).toBeGreaterThan(0.1);
   expect(result.half / result.full).toBeGreaterThan(0.3);
   expect(result.half / result.full).toBeLessThan(0.7);
