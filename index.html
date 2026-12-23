@@ -390,6 +390,14 @@ unchanged. Calling it again replaces the deadline on the same source. Pause,
 seek, source recreation, stop and cleanup revoke it; arm it again after resume.
 Legacy numeric repeats and ended-time fade-outs cannot share a scheduled end.
 It cuts the source; downstream effects retain their ordinary tails.</p>
+<p>Media elements take an approximate window instead, which follows the element's
+cursor, so a stream that loads late or stalls still plays through to its end:</p>
+<pre><code class="typescript"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-6">song</span><span class="hl-1"> = </span><span class="hl-3">await</span><span class="hl-1"> </span><span class="hl-4">cacophony</span><span class="hl-1">.</span><span class="hl-0">createSound</span><span class="hl-1">(</span><span class="hl-2">&#39;song.mp3&#39;</span><span class="hl-1">, </span><span class="hl-2">&#39;html&#39;</span><span class="hl-1">);</span><br/><span class="hl-5">const</span><span class="hl-1"> [</span><span class="hl-6">voice</span><span class="hl-1">] = </span><span class="hl-4">song</span><span class="hl-1">.</span><span class="hl-0">preplay</span><span class="hl-1">();</span><br/><span class="hl-4">voice</span><span class="hl-1">.</span><span class="hl-0">setMediaRegion</span><span class="hl-1">(</span><span class="hl-8">30</span><span class="hl-1">, </span><span class="hl-8">60</span><span class="hl-1">);       </span><span class="hl-7">// end each pass at 60 s; repeats start at 30 s</span><br/><span class="hl-4">voice</span><span class="hl-1">.</span><span class="hl-0">seek</span><span class="hl-1">(</span><span class="hl-8">30</span><span class="hl-1">);</span><br/><span class="hl-4">voice</span><span class="hl-1">.</span><span class="hl-0">play</span><span class="hl-1">({ </span><span class="hl-4">fadeIn:</span><span class="hl-1"> </span><span class="hl-8">500</span><span class="hl-1">, </span><span class="hl-4">fadeOut:</span><span class="hl-1"> </span><span class="hl-8">4000</span><span class="hl-1"> }); </span><span class="hl-7">// fades over the last 4 s before 60 s</span>
+</code><button type="button">Copy</button></pre>
+
+<p><code>fadeOut</code> always runs into the end of the last pass: the final sample of a
+decoded buffer, or the file's end or region end of a media element. Media region
+ends and repeats are timed, not sample accurate, and numeric loop counts work.</p>
 <p>HTML media does not support these exact bounds or scheduled ends and throws
 <code>NotSupportedError</code>. <code>supportsClipLoop</code> checks the actual Sound/Playback buffer
 representation; it does not fetch or decode a URL. A configured clip clone
