@@ -17,6 +17,8 @@ someone upgrading, not as a commit message. `npm version` stamps the release; se
 
 ## [Unreleased]
 
+## [0.45.1] - 2026-12-23
+
 ### Added
 
 - `Playback.setMediaRegion(start, end)` ends a media-element voice at `end` seconds and repeats it from `start`, following the element's own cursor so a late or stalled stream still plays to its end. Use `setLoopRegion` for decoded buffers.
@@ -1542,7 +1544,8 @@ _0.1.0–0.1.2 were published to npm but not tagged; this block covers everythin
 - Sounds loaded from URLs are cached with the browser Cache API (`CacheManager`), and concurrent loads of the same URL are de-duplicated.
 - `Playback.fadeIn()` and `Playback.fadeOut()` with `'linear'` or `'exponential'` fades.
 
-[Unreleased]: https://github.com/ctoth/cacophony/compare/v0.45.0...HEAD
+[Unreleased]: https://github.com/ctoth/cacophony/compare/v0.45.1...HEAD
+[0.45.1]: https://github.com/ctoth/cacophony/compare/v0.45.0...v0.45.1
 [0.45.0]: https://github.com/ctoth/cacophony/compare/v0.44.0...v0.45.0
 [0.44.0]: https://github.com/ctoth/cacophony/compare/v0.43.0...v0.44.0
 [0.43.0]: https://github.com/ctoth/cacophony/compare/v0.42.1...v0.43.0
