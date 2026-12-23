@@ -17,6 +17,14 @@ someone upgrading, not as a commit message. `npm version` stamps the release; se
 
 ## [Unreleased]
 
+### Added
+
+- `Playback.setMediaRegion(start, end)` ends a media-element voice at `end` seconds and repeats it from `start`, following the element's own cursor so a late or stalled stream still plays to its end. Use `setLoopRegion` for decoded buffers.
+
+### Fixed
+
+- Media-element voices played with `fadeOut` fade into their end instead of after it, when there was nothing left to hear. They now stop at the end rather than one fade later. A live stream of unknown length has no end to fade into and stops when it ends.
+
 ## [0.45.0] - 2026-12-16
 
 ### Changed
