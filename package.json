@@ -101,7 +101,7 @@
   },
   "dependencies": {
     "fft.js": "^4.0.4",
-    "http-cache-semantics": "4.1.1",
+    "http-cache-semantics": "4.3.0",
     "mediabunny": "^1.51.0"
   },
   "optionalDependencies": {
