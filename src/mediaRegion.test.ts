@@ -82,6 +82,48 @@ describe("media element end", () => {
     expect(ended).toHaveBeenCalledOnce();
   });
 
+  it("does not spend short repeats while the cursor is stalled", async () => {
+    const { element, voice, ended, start, advance } = await createVoice();
+    voice.setMediaRegion(0, 0.005);
+    voice.loop(1);
+    await start();
+    await advance(0.1, { stalled: true });
+    expect(element.play).toHaveBeenCalledOnce();
+    expect(ended).not.toHaveBeenCalled();
+    await advance(0.01);
+    expect(element.play).toHaveBeenCalledTimes(2);
+    await advance(0.01);
+    expect(ended).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the final pass when a loopEnd listener reads the loop count", async () => {
+    const { voice, ended, start, advance } = await createVoice();
+    voice.setMediaRegion(0, 1);
+    voice.loop(1);
+    const counts: unknown[] = [];
+    voice.origin.on("loopEnd", () => counts.push(voice.loop()));
+    await start();
+    await advance(1.1);
+    expect(counts).toEqual([1]);
+    expect(ended).not.toHaveBeenCalled();
+    await advance(1);
+    expect(ended).toHaveBeenCalledOnce();
+  });
+
+  it("replaces a scheduled fade even when the file end stays the same", async () => {
+    const { voice, start } = await createVoice(2);
+    await start({ fadeOut: 1000 });
+    expect(rampCount(voice)).toBe(1);
+    voice.configureFadeOut(2000);
+    expect(rampCount(voice)).toBe(2);
+    voice.pause();
+    expect(voice._mediaFadeEnd).toBeUndefined();
+    await start();
+    expect(rampCount(voice)).toBe(3);
+    voice.stop();
+    expect(voice._mediaFadeEnd).toBeUndefined();
+  });
+
   it("plays a stalled stream through to its region end", async () => {
     const { voice, start, advance } = await createVoice();
     voice.setMediaRegion(0, 5);

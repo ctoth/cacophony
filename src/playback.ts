@@ -931,6 +931,7 @@ export class Playback extends BasePlayback implements BaseSound {
    */
   configureFadeOut(duration: number, type?: FadeType): void {
     if (this._scheduledStop) throw new Error("An absolute end cannot use an ended-time fade-out");
+    this.resetMediaFade();
     this._fadeOutConfig = { duration, type: type ?? "linear" };
     if (this.isPlaying) this.scheduleEndFade();
   }
@@ -1004,25 +1005,28 @@ export class Playback extends BasePlayback implements BaseSound {
       return;
     }
     const left = Math.max(0, end - currentTime) / this._playbackRate;
-    if (region && region.end <= end && left <= MEDIA_END_TOLERANCE_SECONDS) {
-      this.loopEnded();
-      return;
-    }
     const fadeSeconds = fade ? fade.duration / 1000 : 0;
     const untilFade = left - fadeSeconds;
     if (!fade || untilFade > MEDIA_FADE_LOOKAHEAD_SECONDS) {
       this.resetMediaFade();
       const wait = fade ? untilFade - MEDIA_FADE_LOOKAHEAD_SECONDS : left;
-      this.checkMediaEndIn(Math.max(MEDIA_END_TOLERANCE_SECONDS, wait));
+      this.checkMediaEndIn(wait);
       return;
     }
     this.scheduleMediaFade(fade.type, fadeSeconds, left);
-    this.checkMediaEndIn(Math.max(MEDIA_END_TOLERANCE_SECONDS, Math.min(left, MEDIA_END_CHECK_SECONDS)));
+    this.checkMediaEndIn(Math.min(left, MEDIA_END_CHECK_SECONDS));
   }
 
   private checkMediaEndIn(seconds: number): void {
     // Longer delays overflow setTimeout; an early look only schedules the next one.
-    this._mediaEndTimer = setTimeout(() => this.followMediaEnd(), Math.min(seconds * 1000, 2_147_483_647));
+    // A stalled or coarsely reported cursor may still be just short of the end.
+    const delay = Math.max(10, Math.min(seconds * 1000, 2_147_483_647));
+    this._mediaEndTimer = setTimeout(() => {
+      // Only the timer may finish a region. Changes made by an end listener
+      // must not synchronously finish the same pass again.
+      if (this._mediaRegion && this.currentTime >= this._mediaRegion.end) this.loopEnded();
+      else this.followMediaEnd();
+    }, delay);
   }
 
   private scheduleMediaFade(type: FadeType, fadeSeconds: number, left: number): void {
@@ -1054,6 +1058,7 @@ export class Playback extends BasePlayback implements BaseSound {
   private clearMediaEnd(): void {
     clearTimeout(this._mediaEndTimer);
     this._mediaEndTimer = undefined;
+    this.resetMediaFade();
   }
 
   override _scheduleOfflineFadeStop(duration: number): boolean {
@@ -1456,7 +1461,7 @@ export class Playback extends BasePlayback implements BaseSound {
     if ("mediaElement" in this.source && this.source.mediaElement) {
       const mediaElement = this.source.mediaElement;
       mediaElement.loop = this.loopCount === "infinite" && !this._mediaRegion;
-      if (this.isPlaying) this.followMediaEnd();
+      if (loopCount !== undefined && this.isPlaying) this.followMediaEnd();
     } else if ("loop" in this.source) {
       this.configureBufferLoopSource();
       if (this.isPlaying) this.scheduleEndFade();
@@ -1753,8 +1758,6 @@ export class Playback extends BasePlayback implements BaseSound {
 
 /** How often to compare a media element's cursor with its scheduled end fade. */
 const MEDIA_END_CHECK_SECONDS = 0.25;
-/** A media element this close to its region's end has reached it. */
-const MEDIA_END_TOLERANCE_SECONDS = 0.01;
 /** Schedule a media end fade this far ahead, so a late timer cannot delay it. */
 const MEDIA_FADE_LOOKAHEAD_SECONDS = 1;
 /** Leave a scheduled media fade alone within this error: cursors are reported coarsely. */
